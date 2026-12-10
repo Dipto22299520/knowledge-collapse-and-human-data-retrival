@@ -1,0 +1,17 @@
+# data (download on each machine; see README)
+data/raw/
+data/clean.parquet
+data/tok/
+data/handcheck_50.csv
+# models and generated text: too big for git, back up separately (plan section 11)
+runs/
+outputs/
+judge/raw/
+results/per_article/
+results/per_article.csv
+*.log
+__pycache__/
+.pytest_cache/
+.venv/
+*.tmp
+.claude/

@@ -1,0 +1,63 @@
+# Frozen settings for the collapse POC (plan.md section 3).
+# Tune on G0 with validation data ONCE, then do not edit. Any change after the
+# first loop run must be recorded in the "changes" list at the bottom.
+
+model_name: csebuetnlp/banglat5_small
+use_fast_tokenizer: false
+
+data:
+  raw_csv: data/raw/text_summarization.csv
+  clean: data/clean.parquet
+  split_seed: 20261211          # fixed once; never change after splits exist
+  pools:                        # sizes; "reserve" gets the rest
+    test: 2000
+    val: 1000
+    A: 20000
+    B: 20000
+    C: 10000
+  near_dup_jaccard: 0.8         # word 5-gram shingles, MinHash candidates verified exactly
+
+lengths:
+  max_source_len: 512
+  max_target_len: 16            # audit: 95th pct of gold summary tokens = 14, rounded up to x8 (0.92% longer, truncated)
+
+training:
+  precision: bf16               # autocast bf16, fp32 master weights. Never fp16.
+  batch_size: 32
+  grad_accum: 1
+  lr: 5.0e-4
+  weight_decay: 0.0
+  warmup_frac: 0.05
+  schedule: linear
+  epochs: 3
+  label_smoothing: 0.0
+  max_grad_norm: 1.0
+  checkpoint_every: 250         # steps; for crash resume only. The LAST checkpoint is the model.
+
+generation:
+  num_beams: 4
+  do_sample: false
+  batch_size: 128
+  length_penalty: 1.0
+  early_stopping: true
+
+eval:
+  word_groups:                  # by count in HUMAN summaries of pools A+B. Fixed before any result.
+    rare_max: 5                 # count <= 5 (incl. unseen) -> rare
+    common_min: 100             # count >= 100 -> common; between -> medium
+  bootstrap_samples: 1000
+
+validation:                     # monitoring during training (tqdm bars: R1 R2 RL semsim bertsc)
+  size: 500                     # first N ids of the val pool; 0 turns it off
+  every_steps: null             # null = once per epoch
+  semantic: true                # LaBSE cosine ("semsim") + BERTScore F1 on the val bar
+
+chain:
+  rounds: 5                     # G0..G5
+  seeds: [1, 2, 3]
+  # Which saved model the loop uses. Every run saves both last/ and best/ (best = val ROUGE-2).
+  # Plan section 3: ALWAYS "last". "best" picks with human val data and leaks human signal
+  # into synthetic rounds. Change only as a recorded deviation.
+  checkpoint: last
+
+changes: []

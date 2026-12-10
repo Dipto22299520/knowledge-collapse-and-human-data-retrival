@@ -1,0 +1,146 @@
+{
+  "raw_rows": 80331,
+  "columns": [
+    "category",
+    "summary",
+    "text"
+  ],
+  "missing": {
+    "category": 0,
+    "summary": 0,
+    "text": 8
+  },
+  "empty_after_normalize": 8,
+  "exact_dup_pairs": 173,
+  "exact_dup_articles": 192,
+  "dup_summaries_remaining": 1381,
+  "near_dup_clusters": 181,
+  "near_dup_removed": 186,
+  "near_dup_candidates_checked": 5661,
+  "near_dup_examples": [
+    [
+      242,
+      8637
+    ],
+    [
+      289,
+      14914
+    ],
+    [
+      369,
+      12078
+    ],
+    [
+      387,
+      3427,
+      4627,
+      18119,
+      27410
+    ],
+    [
+      411,
+      65782
+    ],
+    [
+      540,
+      34863
+    ],
+    [
+      570,
+      71245
+    ],
+    [
+      662,
+      58112
+    ],
+    [
+      1184,
+      20719
+    ],
+    [
+      1403,
+      12741
+    ]
+  ],
+  "clean_rows": 79945,
+  "article_words": {
+    "median": 252.0,
+    "p95": 650.0,
+    "mean": 298.8,
+    "min": 0,
+    "max": 9437
+  },
+  "summary_words": {
+    "median": 7.0,
+    "p95": 9.0,
+    "mean": 7.6,
+    "min": 0,
+    "max": 370
+  },
+  "summary_sentences": {
+    "median": 1.0,
+    "p95": 1.0,
+    "mean": 1.0,
+    "min": 1,
+    "max": 5
+  },
+  "summary_ends_with_danda_pct": 0.01,
+  "summary_multi_sentence_pct": 0.31,
+  "article_tokens": {
+    "median": 324.0,
+    "p95": 849.0,
+    "mean": 387.4,
+    "min": 5,
+    "max": 23589
+  },
+  "summary_tokens": {
+    "median": 10.0,
+    "p95": 14.0,
+    "mean": 10.3,
+    "min": 8,
+    "max": 621
+  },
+  "articles_truncated_pct": 20.4,
+  "unk_pct_articles": 0.0382,
+  "unk_pct_summaries": 0.0059,
+  "max_target_len_recommended": 16,
+  "summaries_over_recommended_pct": 0.92,
+  "copy_rate_verbatim_pct": 2.15,
+  "lead1_exact_pct": 0.1,
+  "lead1_rougeL_ge_0.8_pct": 0.91,
+  "lead1_rougeL_mean": 0.2747,
+  "summary_novel_word_frac_mean": 0.1999,
+  "summary_novel_word_frac_median": 0.1429,
+  "summary_bigrams_in_article_mean": 0.4224,
+  "summaries_with_numbers_pct": 23.82,
+  "summary_numbers_found_in_article_mean": 0.7377,
+  "category_counts": {
+    "bangladesh": 56749,
+    "international": 6072,
+    "economy": 4534,
+    "sports": 3777,
+    "entertainment": 2112,
+    "northamerica": 1415,
+    "technology": 1239,
+    "education": 963,
+    "opinion": 906,
+    "durporobash": 632,
+    "life-style": 631,
+    "we-are": 256,
+    "onnoalo": 117,
+    "roshalo": 114,
+    "trust": 92,
+    "special-supplement": 64,
+    "bondhushava": 61,
+    "pachmisheli": 61,
+    "protichinta": 55,
+    "kishoralo": 41,
+    "nagorik-kantho": 31,
+    "chakri-bakri": 20,
+    "tarunno": 2,
+    "events": 1
+  },
+  "gate0_rule": "FAIL if more than 50% of summaries appear word for word in the article",
+  "gate0_pass": true,
+  "seconds": 231.5
+}

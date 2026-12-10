@@ -1,0 +1,22 @@
+# torch: install the CUDA build for your GPU first, e.g.
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+transformers==4.42.4
+tokenizers==0.19.1
+sentencepiece>=0.2.0
+accelerate==0.32.1
+protobuf
+pandas>=2.0
+pyarrow
+numpy<2
+pyyaml
+tqdm
+scipy
+matplotlib
+bert-score==0.3.13
+
+kagglehub
+pytest
+pyonmttok
+git+https://github.com/csebuetnlp/normalizer
+# Bengali-aware ROUGE (replaces Google's rouge_score, which strips Bangla letters)
+git+https://github.com/csebuetnlp/xl-sum.git#subdirectory=multilingual_rouge_scoring
