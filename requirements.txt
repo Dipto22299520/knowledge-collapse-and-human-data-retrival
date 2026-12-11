@@ -6,7 +6,7 @@ sentencepiece>=0.2.0
 accelerate==0.32.1
 protobuf
 pandas>=2.0
-pyarrow
+pyarrow<21        # recent pyarrow (e.g. 26) needs NumPy 2; 20.x works with numpy<2
 numpy<2
 pyyaml
 tqdm
