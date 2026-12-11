@@ -61,7 +61,11 @@ python src/run.py prevent --frac 0.1      # 8d
 python src/run.py prevent --frac 0.2
 python src/run.py sample                  # 8e, optional: top-p 0.95 in place of beam 4
 python src/evaluate.py collect
+python src/report.py                      # figures in results/plots/, numbers, and (with per_article.csv)
+                                          # bootstrap intervals + category/length breakdowns
 ```
+
+Findings so far: [report.md](report.md).
 
 To log everything to a file as well as the screen: `python src/run.py chain --seed 1 2>&1 | tee -a logs/seed1.log`
 (make `logs/` first). tqdm bars redraw in place on a terminal; in a log file they appear as lines.
@@ -111,4 +115,3 @@ Back up `outputs/`, `results/` and `judge/` off the server after each seed (plan
 ## Not built yet
 
 - LLM judge + 50-item human check (section 7)
-- Plots and `report.md`
