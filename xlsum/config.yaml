@@ -30,7 +30,7 @@ training:
   weight_decay: 0.0
   warmup_frac: 0.05
   schedule: linear
-  epochs: null                  # set once by `python src/run.py tune` (validation data, G0 only), then frozen
+  epochs: 10                  # set once by `python src/run.py tune` (validation data, G0 only), then frozen
   tune_epochs: [3, 6, 10, 15]
   label_smoothing: 0.0
   max_grad_norm: 1.0

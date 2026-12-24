@@ -1,0 +1,11 @@
+job,start,seconds,extra
+train runs/tune/e3,2026-12-25 03:47:36,87.3,{}
+train runs/tune/e6,2026-12-25 03:49:04,124.2,{}
+train runs/tune/e10,2026-12-25 03:51:08,186.4,{}
+train runs/tune/e15,2026-12-25 03:54:14,271.8,{}
+score baseline_lead1,2026-12-25 03:58:48,9.1,{}
+generate outputs\baselines\untuned_test.jsonl,2026-12-25 03:58:59,46.3,"{""n"": 1012, ""decode"": ""beam""}"
+score baseline_untuned,2026-12-25 03:59:45,9.5,{}
+train runs/seed1/G0,2026-12-25 03:59:57,305.6,{}
+generate outputs\seed1\G0_test.jsonl,2026-12-25 04:05:03,29.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_G0,2026-12-25 04:05:33,7.6,{}

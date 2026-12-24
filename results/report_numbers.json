@@ -1781,6 +1781,246 @@
    "ci_lo": 0.926,
    "ci_hi": 1.001,
    "excludes_zero": true
+  },
+  {
+   "metric": "copy3",
+   "seed": 1,
+   "contrast": "loop G5-G1",
+   "n": 2000,
+   "mean": 9.926,
+   "ci_lo": 8.732,
+   "ci_hi": 11.103,
+   "excludes_zero": true
+  },
+  {
+   "metric": "copy3",
+   "seed": 1,
+   "contrast": "one-time G1-H_B",
+   "n": 1999,
+   "mean": 3.748,
+   "ci_lo": 2.664,
+   "ci_hi": 4.753,
+   "excludes_zero": true
+  },
+  {
+   "metric": "copy3",
+   "seed": 2,
+   "contrast": "loop G5-G1",
+   "n": 2000,
+   "mean": 8.093,
+   "ci_lo": 6.956,
+   "ci_hi": 9.203,
+   "excludes_zero": true
+  },
+  {
+   "metric": "copy3",
+   "seed": 2,
+   "contrast": "one-time G1-H_B",
+   "n": 2000,
+   "mean": 5.618,
+   "ci_lo": 4.44,
+   "ci_hi": 6.783,
+   "excludes_zero": true
+  },
+  {
+   "metric": "copy3",
+   "seed": 3,
+   "contrast": "loop G5-G1",
+   "n": 2000,
+   "mean": 8.393,
+   "ci_lo": 7.211,
+   "ci_hi": 9.497,
+   "excludes_zero": true
+  },
+  {
+   "metric": "copy3",
+   "seed": 3,
+   "contrast": "one-time G1-H_B",
+   "n": 1999,
+   "mean": 4.336,
+   "ci_lo": 3.242,
+   "ci_hi": 5.562,
+   "excludes_zero": true
+  },
+  {
+   "metric": "length",
+   "seed": 1,
+   "contrast": "loop G5-G1",
+   "n": 2000,
+   "mean": 0.755,
+   "ci_lo": 0.678,
+   "ci_hi": 0.832,
+   "excludes_zero": true
+  },
+  {
+   "metric": "length",
+   "seed": 1,
+   "contrast": "one-time G1-H_B",
+   "n": 2000,
+   "mean": 0.132,
+   "ci_lo": 0.074,
+   "ci_hi": 0.194,
+   "excludes_zero": true
+  },
+  {
+   "metric": "length",
+   "seed": 2,
+   "contrast": "loop G5-G1",
+   "n": 2000,
+   "mean": 0.588,
+   "ci_lo": 0.509,
+   "ci_hi": 0.664,
+   "excludes_zero": true
+  },
+  {
+   "metric": "length",
+   "seed": 2,
+   "contrast": "one-time G1-H_B",
+   "n": 2000,
+   "mean": 0.238,
+   "ci_lo": 0.176,
+   "ci_hi": 0.295,
+   "excludes_zero": true
+  },
+  {
+   "metric": "length",
+   "seed": 3,
+   "contrast": "loop G5-G1",
+   "n": 2000,
+   "mean": 0.552,
+   "ci_lo": 0.475,
+   "ci_hi": 0.629,
+   "excludes_zero": true
+  },
+  {
+   "metric": "length",
+   "seed": 3,
+   "contrast": "one-time G1-H_B",
+   "n": 2000,
+   "mean": 0.224,
+   "ci_lo": 0.162,
+   "ci_hi": 0.286,
+   "excludes_zero": true
+  },
+  {
+   "metric": "recall_medium",
+   "seed": 1,
+   "contrast": "loop G5-G1",
+   "n": 1964,
+   "mean": -0.952,
+   "ci_lo": -2.112,
+   "ci_hi": 0.164,
+   "excludes_zero": false
+  },
+  {
+   "metric": "recall_medium",
+   "seed": 1,
+   "contrast": "one-time G1-H_B",
+   "n": 1964,
+   "mean": -0.053,
+   "ci_lo": -1.197,
+   "ci_hi": 1.033,
+   "excludes_zero": false
+  },
+  {
+   "metric": "recall_medium",
+   "seed": 2,
+   "contrast": "loop G5-G1",
+   "n": 1964,
+   "mean": -1.081,
+   "ci_lo": -2.207,
+   "ci_hi": -0.062,
+   "excludes_zero": true
+  },
+  {
+   "metric": "recall_medium",
+   "seed": 2,
+   "contrast": "one-time G1-H_B",
+   "n": 1964,
+   "mean": 0.269,
+   "ci_lo": -0.819,
+   "ci_hi": 1.353,
+   "excludes_zero": false
+  },
+  {
+   "metric": "recall_medium",
+   "seed": 3,
+   "contrast": "loop G5-G1",
+   "n": 1964,
+   "mean": -0.724,
+   "ci_lo": -1.9,
+   "ci_hi": 0.388,
+   "excludes_zero": false
+  },
+  {
+   "metric": "recall_medium",
+   "seed": 3,
+   "contrast": "one-time G1-H_B",
+   "n": 1964,
+   "mean": -0.436,
+   "ci_lo": -1.532,
+   "ci_hi": 0.571,
+   "excludes_zero": false
+  },
+  {
+   "metric": "recall_common",
+   "seed": 1,
+   "contrast": "loop G5-G1",
+   "n": 1952,
+   "mean": -1.799,
+   "ci_lo": -2.991,
+   "ci_hi": -0.622,
+   "excludes_zero": true
+  },
+  {
+   "metric": "recall_common",
+   "seed": 1,
+   "contrast": "one-time G1-H_B",
+   "n": 1952,
+   "mean": 0.151,
+   "ci_lo": -1.052,
+   "ci_hi": 1.405,
+   "excludes_zero": false
+  },
+  {
+   "metric": "recall_common",
+   "seed": 2,
+   "contrast": "loop G5-G1",
+   "n": 1952,
+   "mean": -1.819,
+   "ci_lo": -3.025,
+   "ci_hi": -0.637,
+   "excludes_zero": true
+  },
+  {
+   "metric": "recall_common",
+   "seed": 2,
+   "contrast": "one-time G1-H_B",
+   "n": 1952,
+   "mean": 1.529,
+   "ci_lo": 0.308,
+   "ci_hi": 2.671,
+   "excludes_zero": true
+  },
+  {
+   "metric": "recall_common",
+   "seed": 3,
+   "contrast": "loop G5-G1",
+   "n": 1952,
+   "mean": -1.343,
+   "ci_lo": -2.547,
+   "ci_hi": -0.131,
+   "excludes_zero": true
+  },
+  {
+   "metric": "recall_common",
+   "seed": 3,
+   "contrast": "one-time G1-H_B",
+   "n": 1952,
+   "mean": 0.3,
+   "ci_lo": -0.831,
+   "ci_hi": 1.525,
+   "excludes_zero": false
   }
  ],
  "breakdown_category": [

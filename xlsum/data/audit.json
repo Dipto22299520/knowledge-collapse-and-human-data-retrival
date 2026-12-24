@@ -87,7 +87,7 @@
   },
   "gate0_rule": "FAIL if more than 50% of summaries appear word for word in the article",
   "gate0_pass": true,
-  "seconds": 67.6,
+  "seconds": 50.1,
   "clean_rows_by_official_split": {
     "train": 8100,
     "test": 1012,
