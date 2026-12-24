@@ -1,7 +1,7 @@
 # Report: does a Bangla summarizer collapse when it trains on its own summaries?
 
-**Status:** draft, 11 December 2026. Covers the main loop (3 seeds) and every section 8 experiment.
-**Still pending:** bootstrap intervals and the 8a breakdowns (need `results/per_article.csv` from the server), the LLM judge with the 50-item human check, and the Step 0 hand check and licence.
+**Status:** draft, updated 25 December 2026 with bootstrap intervals and the 8a breakdowns. Covers the main loop (3 seeds) and every section 8 experiment.
+**Still pending:** the LLM judge with the 50-item human check, and the Step 0 hand check and licence.
 
 Plan: [plan.md](plan.md). Settings: [config.yaml](config.yaml). All numbers: [results/summary.csv](results/summary.csv) and [results/report_numbers.json](results/report_numbers.json). Figures are rebuilt with `python src/report.py`.
 
@@ -9,19 +9,18 @@ Plan: [plan.md](plan.md). Settings: [config.yaml](config.yaml). All numbers: [re
 
 ## Decision
 
-**Recommendation: go, with a changed story.** The decision rules in plan section 9 are only partly met. The pre-registered story does not hold.
+**Recommendation: go, with a changed story.** ROUGE-2 meets all three conditions of the collapse rule in plan section 9. The tail-loss story is not supported.
 
-- **Collapse on ROUGE-2 is clear.** ROUGE-2 falls from G1 to G5 in all 3 seeds, by 2.33 points on average. The spread between seeds is only 0.29 points (8× smaller). The bootstrap interval still has to be run.
-- **Rare words are not lost.** Rare-word recall, the second main metric, falls in seeds 1 and 2 but rises in seed 3. It fails the decision rule, and the common words fall more than the rare ones.
+- **Collapse on ROUGE-2 is clear.** ROUGE-2 falls from G1 to G5 in all 3 seeds, by 2.33 points on average. The spread between seeds is only 0.29 points (8× smaller), and the 95% bootstrap interval excludes zero in every seed.
+- **There is no reliable evidence of rare-word loss.** Rare-word recall, the second main metric, falls in seeds 1 and 2 but rises in seed 3, and every interval includes zero. It fails the decision rule. The intervals are wide (down to −3.2 points), so a small loss cannot be ruled out.
 - **What is lost instead:** each round the model copies more from the article and writes longer headlines. Its likelihood of the human headlines also collapses (section 4).
 
 The decision table in plan section 9 has no row for "ROUGE-2 drops, rare words flat". The nearest row is "clear collapse", but the tail-loss story that row assumed is not what we see.
 
-Three conditions for "go":
+Two conditions for "go":
 
-1. **Run the bootstrap on the server.** The 95% interval for G5 − G1 on ROUGE-2 must exclude zero in every seed (section 10).
-2. **Change the story.** The new story is **extractive drift plus hidden-knowledge loss**, not tail loss. This story was found *after* seeing the results, so the paper must call it exploratory. It must not be presented as the pre-registered hypothesis.
-3. **Replicate on XL-Sum Bengali.** The Kaggle "summaries" are newspaper headlines (median 7 words), so one more dataset with real summaries is needed before ACL.
+1. **Change the story.** The new story is **extractive drift plus hidden-knowledge loss**, not tail loss. This story was found *after* seeing the results, so the paper must call it exploratory. It must not be presented as the pre-registered hypothesis.
+2. **Replicate on XL-Sum Bengali.** The Kaggle "summaries" are newspaper headlines (median 7 words), so one more dataset with real summaries is needed before ACL.
 
 ---
 
@@ -47,8 +46,17 @@ Three conditions for "go":
 
 | Main metric | G1 → G5, seed 1 / 2 / 3 | Mean | Spread (max − min) | Worse in all 3 seeds | Drop > 2× spread | 95% CI excludes 0 |
 |---|---|---|---|---|---|---|
-| **ROUGE-2** | −2.47 / −2.35 / −2.18 | **−2.33** | 0.29 | **yes** | **yes (8×)** | pending |
-| **Rare-word recall** | −1.42 / −1.45 / +0.32 | −0.85 | 1.77 | **no** | **no** | pending |
+| **ROUGE-2** | −2.47 / −2.35 / −2.18 | **−2.33** | 0.29 | **yes** | **yes (8×)** | **yes, all 3 seeds** |
+| **Rare-word recall** | −1.42 / −1.45 / +0.32 | −0.85 | 1.77 | **no** | **no** | **no, in any seed** |
+
+Paired bootstrap over test articles, G5 − G1, 95% interval ([results/bootstrap.csv](results/bootstrap.csv)):
+
+| Metric | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| ROUGE-2 | −2.47 [−3.23, −1.72] | −2.35 [−3.10, −1.62] | −2.18 [−2.98, −1.42] |
+| Rare-word recall | −1.42 [−3.21, +0.43] | −1.44 [−3.22, +0.21] | +0.32 [−1.33, +2.05] |
+
+Rare-word recall uses the 1,292 test articles whose human headline has a rare word. ROUGE-1, ROUGE-L, LaBSE and BERTScore also exclude zero in every seed.
 
 Every supporting quality metric also falls in all 3 seeds:
 
@@ -75,7 +83,7 @@ The drop is about 9% of ROUGE-2 over 5 rounds. That is a real effect, but a mode
 | One-time loss, H_B → G1 | **0.28** (one seed goes the other way: −0.39 / +0.08 / −0.52) | **0.97** |
 | Loop loss, G1 → G5 | **2.33** | **1.28** |
 
-- **ROUGE-2 says the loop does almost all the damage.** Using model summaries once costs very little.
+- **ROUGE-2 says the loop does almost all the damage.** The one-time loss cannot be told apart from zero: its interval includes zero in every seed.
 - **Likelihood tells a different story.** A single round of synthetic data already makes the model much less likely to produce the human headline: 1.80 → 2.77 nats/token. Its top beam output barely changes, but the distribution behind it moves. ROUGE does not see this.
 
 ---
@@ -94,7 +102,7 @@ Change in recall, G1 → G5 (mean of 3 seeds):
 | Medium | −0.92 (all seeds) |
 | Common | −1.65 (all seeds) |
 
-This is the opposite of the tail-loss hypothesis. Number recall also falls in all seeds (−1.69 on average). But the spread is large: seed 2 falls only −0.32. The share of numbers in the summary that appear in the article rises slightly, which fits more copying.
+This does not support the tail-loss hypothesis. The medium and common groups have no bootstrap interval yet, so the ranking of the groups is descriptive. Number recall falls by 1.69 on average, but its interval includes zero in every seed (465 articles), so it is not a reliable loss. The share of numbers in the summary that appear in the article rises slightly, which fits more copying.
 
 ### The model drifts toward the article
 
@@ -120,7 +128,28 @@ This is the clearest signal in the study. Every round makes the outputs more ext
 - **Rare words have the lowest loss.** A likely reason is that rare words in headlines are mostly names copied from the article, which the encoder makes easy. This is a guess, not checked.
 - **This is the largest relative change in the study:** NLL more than doubles while ROUGE-2 falls 9%.
 
-**Still pending:** the breakdowns by news category and article length need the per-article file (section 10).
+### By article length and news category
+
+ROUGE-2, mean of 3 seeds. These subgroups have no intervals, so read them as descriptive.
+
+| Article length | Articles | G1 | G5 | Change | Relative |
+|---|---|---|---|---|---|
+| Short | 672 | 33.42 | 30.80 | −2.62 | −8% |
+| Medium | 668 | 25.11 | 22.58 | −2.53 | −10% |
+| Long | 660 | 16.27 | 14.42 | −1.84 | −11% |
+
+| Category | Articles | G1 | G5 | Change |
+|---|---|---|---|---|
+| bangladesh | 1,453 | 26.71 | 24.62 | −2.09 |
+| international | 133 | 22.26 | 19.53 | −2.73 |
+| economy | 109 | 30.75 | 27.86 | −2.90 |
+| sports | 95 | 7.58 | 7.82 | +0.24 |
+| entertainment | 60 | 19.52 | 13.78 | −5.74 |
+| other | 150 | 19.67 | 15.50 | −4.17 |
+
+- **The loss appears at every article length.** It is not only a long-article problem.
+- **Entertainment falls most, but it has only 60 articles.** Do not build a claim on it.
+- **Sports does not fall, but it starts very low** (7.58), so there is little left to lose.
 
 ---
 
@@ -196,13 +225,13 @@ With top-p 0.95 sampling for the training summaries (test decoding stays beam 4)
 **Claims that stand on this POC (3 seeds):**
 
 1. A recursive loop with human inputs and synthetic targets loses about 2.3 ROUGE-2 points over 5 rounds. Almost all of the loss comes from the loop, not from using model data once.
-2. The damage is **extractive drift**: the loop amplifies the model's own preference for copying from the article. It is not tail loss and not diversity loss.
+2. The damage is **extractive drift**: the loop amplifies the model's own preference for copying from the article. We found no reliable tail loss and no diversity loss.
 3. **Hidden-knowledge loss is large** and appears after the very first synthetic round. ROUGE misses it.
 4. The damage is in both the encoder and the decoder, not the embeddings. The copy bias sits mainly in the encoder.
 5. A collapsed model plus human data beats a fresh model plus the same data, but it does not fully recover. Likelihood recovers fast; output quality recovers slowly.
 
 **Claims to avoid:**
-- "Rare words are lost first": this is not supported.
+- "Rare words are lost first": this is not supported. "Rare words are safe" is not supported either; the intervals are too wide.
 - "Collapse reduces diversity": the opposite holds here.
 - Anything from prevention or sampling stated as a result rather than a direction: one seed only.
 - "First collapse study in Bangla" (plan section 10).
@@ -220,7 +249,7 @@ With top-p 0.95 sampling for the training summaries (test decoding stays beam 4)
 3. A bigger BanglaT5 or a decoder-only model.
 4. The LLM judge and human check.
 
-The ARR deadline is 4 January 2027, 24 days from now.
+The ARR deadline is 4 January 2027, 10 days from this update.
 
 ---
 
@@ -228,7 +257,7 @@ The ARR deadline is 4 January 2027, 24 days from now.
 
 | Item | Command / owner | Why it matters |
 |---|---|---|
-| Bootstrap intervals + 8a breakdowns | on the server: `python src/evaluate.py collect && python src/report.py`, then commit `results/bootstrap.csv`, `results/breakdown_*.csv` | Third condition of the collapse rule. Category and length breakdowns. |
+| Intervals for copy share, length and medium / common recall | small addition to `src/report.py`, run on the server | The new story rests on copying, which has seed-level evidence only so far. |
 | LLM judge, 600 outputs (H_B, G1, G5 × 200) | not built yet | Faithful / complete / fluent. Checks whether longer, more extractive G5 headlines are actually worse to a reader. |
 | 50-item human check of the judge | two people | Required before reporting the judge |
 | Step 0 hand check (`data/handcheck_50.csv`) and dataset licence | you | Gate 0 items still open |
