@@ -87,6 +87,27 @@ def pilot():
 
 # ---------------------------------------------------------------- chains
 
+def tune():
+    """Choose the number of epochs ONCE, for G0, on human validation data (plan section 3), then freeze it
+    in config.yaml. Uses the last checkpoint of each run and never looks at the test set."""
+    if cfg["training"]["epochs"] is not None:
+        print(f"training.epochs already frozen at {cfg['training']['epochs']}"); return
+    per_epoch = math.ceil(len(load_split("A")) / cfg["training"]["batch_size"])
+    res = {}
+    for e in cfg["training"]["tune_epochs"]:
+        rd = f"runs/tune/e{e}"
+        with timed(f"train {rd}"):
+            train(rd, "A", "human", seed=1, steps=per_epoch * e, val_size=10**9, eval_every=per_epoch * e, no_semantic=True)
+        res[e] = json.loads(p(rd, "val_history.json").read_text())[-1]["rouge2"]
+    best = max(res, key=res.get)
+    p("results").mkdir(parents=True, exist_ok=True)
+    p("results", "tune.json").write_text(json.dumps({"val_rouge2_by_epochs": res, "chosen": best}, indent=2))
+    c = p("config.yaml"); s = c.read_text(encoding="utf-8")
+    assert s.count("  epochs: null") == 1
+    c.write_text(s.replace("  epochs: null", f"  epochs: {best}"), encoding="utf-8")
+    print(json.dumps(res, indent=2), f"\nfrozen: training.epochs = {best}")
+
+
 def pool_for_round(k):
     return "A" if k % 2 == 0 else "B"
 
@@ -131,8 +152,9 @@ def g0(seed):
 
 # ---------------------------------------------------------------- 8c cure
 
-def cure(ns=(500, 2000, 4000), seeds=None):
+def cure(ns=None, seeds=None):
     require_gate1()
+    ns = ns or cfg["chain"].get("cure_n", [500, 2000, 4000])
     seeds = seeds or cfg["chain"]["seeds"]
     T = cfg["training"]
     for s in seeds:
@@ -193,12 +215,13 @@ def swap(seeds=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["pilot", "baselines", "g0", "gate1", "chain", "prevent", "sample", "cure", "swap"])
+    ap.add_argument("cmd", choices=["tune", "pilot", "baselines", "g0", "gate1", "chain", "prevent", "sample", "cure", "swap"])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--frac", type=float, default=0.1)
     ap.add_argument("--force", action="store_true", help="run chain without a Gate 1 pass")
     a = ap.parse_args()
-    if a.cmd == "pilot": pilot()
+    if a.cmd == "tune": tune()
+    elif a.cmd == "pilot": pilot()
     elif a.cmd == "baselines": baselines()
     elif a.cmd == "g0": g0(a.seed)
     elif a.cmd == "gate1": gate1(a.seed)

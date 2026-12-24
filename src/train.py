@@ -83,6 +83,8 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
     guard_not_finished(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     T = cfg["training"]
+    if T["epochs"] is None and not steps:
+        raise SystemExit("config training.epochs is not set. Run `python src/run.py tune` first.")
     set_seed(seed)
 
     ids = load_split(pool)

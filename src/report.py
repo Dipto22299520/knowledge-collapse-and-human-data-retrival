@@ -157,7 +157,7 @@ def fig_word_groups():
 
 # ---------------------------------------------------------------- fig 4: cure
 def fig_cure():
-    ns = [500, 2000, 4000]
+    ns = cfg["chain"].get("cure_n", [500, 2000, 4000])
     fig, ax = plt.subplots(figsize=(6.8, 4))
     res = {}
     for c, start, lab in [(C[0], "G5", "from G5 (collapsed)"), (C[1], "orig", "from original BanglaT5-small")]:
@@ -168,7 +168,7 @@ def fig_cure():
         ax.plot(ns, a.mean(0), color=c, marker="o", ms=6, zorder=4)
         label_end(ax, ns[-1], a.mean(0)[-1], lab, INK)
     g5 = N["rouge2"]["by_round_mean"][5]; g1 = N["rouge2"]["by_round_mean"][1]; hb = N["rouge2"]["H_B_mean"]
-    for y, t, dy in [(g5, "G5, no repair", -11), (g1, "G1", 3), (hb, "H_B (20K human pairs)", 3)]:
+    for y, t, dy in [(g5, "G5, no repair", -11), (g1, "G1", 3), (hb, f"H_B ({cfg['data']['pools']['B']:,} human pairs)", 3)]:
         ax.axhline(y, color=REF, ls="--", lw=1)
         ax.annotate(t, (300, y), xytext=(0, dy), textcoords="offset points", color=INK2, fontsize=8.5)
     ax.set_xscale("log"); ax.set_xticks(ns, [f"{n:,}" for n in ns]); ax.minorticks_off(); ax.set_xlim(300, 14000)
@@ -282,7 +282,8 @@ def per_article():
     from metrics import bootstrap_ci
     pa = pd.read_csv(f)
     rows = []
-    for m in ["rouge2", "recall_rare", "rouge1", "rougeL", "labse", "bertscore", "num_recall", "loss_all"]:
+    for m in ["rouge2", "recall_rare", "rouge1", "rougeL", "labse", "bertscore", "num_recall", "loss_all",
+              "copy3", "length", "recall_medium", "recall_common"]:
         for s in SEEDS:
             for a_run, b_run, label in [(f"main_s{s}_G1", f"main_s{s}_G5", "loop G5-G1"),
                                         (f"main_s{s}_H_B", f"main_s{s}_G1", "one-time G1-H_B")]:
@@ -292,7 +293,7 @@ def per_article():
                 if len(d) == 0:
                     continue
                 mean, lo, hi = bootstrap_ci(d, seed=s)
-                sc = 1 if m.startswith("loss") else 100
+                sc = 1 if m.startswith("loss") or m == "length" else 100
                 rows.append({"metric": m, "seed": s, "contrast": label, "n": len(d), "mean": mean * sc,
                              "ci_lo": lo * sc, "ci_hi": hi * sc, "excludes_zero": bool(lo > 0 or hi < 0)})
     bt = pd.DataFrame(rows)
@@ -320,10 +321,14 @@ def per_article():
 def main():
     loop_numbers()
     gold_reference()
-    fig_by_round(); fig_loss_split(); fig_word_groups(); fig_cure(); fig_drift(); fig_hidden(); fig_variants(); fig_swap()
+    for fig in (fig_by_round, fig_loss_split, fig_word_groups, fig_cure, fig_drift, fig_hidden, fig_variants, fig_swap):
+        try:
+            fig()
+        except KeyError as e:  # that experiment has not been run in this workspace
+            plt.close("all"); print(f"skipped {fig.__name__}: no run {e}")
     per_article()
     p("results", "report_numbers.json").write_text(json.dumps(N, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({k: N[k] for k in ["rouge2", "recall_rare", "gold_test", "cure", "swap"]}, indent=1))
+    print(json.dumps({k: N[k] for k in ["rouge2", "recall_rare", "copy3", "gold_test", "cure", "swap"] if k in N}, indent=1))
 
 
 if __name__ == "__main__":

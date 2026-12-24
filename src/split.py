@@ -23,6 +23,11 @@ def main():
     ids = np.array(sorted(df.id.tolist()))
     rng = np.random.RandomState(cfg["data"]["split_seed"])
     rng.shuffle(ids)
+    official = "orig_split" in df.columns  # XL-Sum: keep the published test and validation sets
+    if official:
+        by = {s: [i for i in ids.tolist() if df.at[i, "orig_split"] == s] for s in ("test", "val", "train")}
+        cfg["data"]["pools"] = {**cfg["data"]["pools"], "test": len(by["test"]), "val": len(by["val"])}
+        ids = np.array(by["test"] + by["val"] + by["train"])
     sizes = cfg["data"]["pools"]
     need = sum(sizes.values())
     if need > len(ids):

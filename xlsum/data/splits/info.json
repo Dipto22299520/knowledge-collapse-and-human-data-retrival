@@ -1,0 +1,14 @@
+{
+  "test": 1012,
+  "val": 1012,
+  "A": 3250,
+  "B": 3250,
+  "C": 1600,
+  "reserve": 0,
+  "vocab_AB_summaries": 20284,
+  "test_gold_word_tokens_by_group": {
+    "medium": 9303,
+    "rare": 4351,
+    "common": 8134
+  }
+}

@@ -3,6 +3,12 @@ data/raw/
 data/clean.parquet
 data/tok/
 data/handcheck_50.csv
+xlsum/data/raw/
+xlsum/data/clean.parquet
+xlsum/data/tok/
+xlsum/data/handcheck_50.csv
+xlsum/results/per_article/
+xlsum/results/per_article.csv
 # models and generated text: too big for git, back up separately (plan section 11)
 runs/
 outputs/

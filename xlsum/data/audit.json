@@ -1,0 +1,96 @@
+{
+  "raw_rows": 10126,
+  "columns": [
+    "category",
+    "summary",
+    "text",
+    "orig_split",
+    "title",
+    "url"
+  ],
+  "missing": {
+    "category": 0,
+    "summary": 0,
+    "text": 0
+  },
+  "empty_after_normalize": 0,
+  "exact_dup_pairs": 0,
+  "exact_dup_articles": 0,
+  "dup_summaries_remaining": 9,
+  "near_dup_clusters": 2,
+  "near_dup_removed": 2,
+  "near_dup_candidates_checked": 352,
+  "near_dup_examples": [
+    [
+      1398,
+      6180
+    ],
+    [
+      2084,
+      2299
+    ]
+  ],
+  "clean_rows": 10124,
+  "article_words": {
+    "median": 518.0,
+    "p95": 1245.8500000000004,
+    "mean": 582.6,
+    "min": 7,
+    "max": 3777
+  },
+  "summary_words": {
+    "median": 22.0,
+    "p95": 38.0,
+    "mean": 22.9,
+    "min": 2,
+    "max": 119
+  },
+  "summary_sentences": {
+    "median": 1.0,
+    "p95": 3.0,
+    "mean": 1.4,
+    "min": 1,
+    "max": 11
+  },
+  "summary_ends_with_danda_pct": 94.99,
+  "summary_multi_sentence_pct": 29.82,
+  "article_tokens": {
+    "median": 658.0,
+    "p95": 1598.0,
+    "mean": 742.1,
+    "min": 13,
+    "max": 4788
+  },
+  "summary_tokens": {
+    "median": 27.0,
+    "p95": 49.0,
+    "mean": 29.1,
+    "min": 3,
+    "max": 160
+  },
+  "articles_truncated_pct": 67.28,
+  "unk_pct_articles": 0.0044,
+  "unk_pct_summaries": 0.0044,
+  "max_target_len_recommended": 56,
+  "summaries_over_recommended_pct": 2.38,
+  "copy_rate_verbatim_pct": 0.5,
+  "lead1_exact_pct": 0.2,
+  "lead1_rougeL_ge_0.8_pct": 0.49,
+  "lead1_rougeL_mean": 0.1218,
+  "summary_novel_word_frac_mean": 0.3788,
+  "summary_novel_word_frac_median": 0.3684,
+  "summary_bigrams_in_article_mean": 0.2002,
+  "summaries_with_numbers_pct": 23.86,
+  "summary_numbers_found_in_article_mean": 0.49,
+  "category_counts": {
+    "bbc": 10124
+  },
+  "gate0_rule": "FAIL if more than 50% of summaries appear word for word in the article",
+  "gate0_pass": true,
+  "seconds": 67.6,
+  "clean_rows_by_official_split": {
+    "train": 8100,
+    "test": 1012,
+    "val": 1012
+  }
+}

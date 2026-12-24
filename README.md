@@ -70,6 +70,18 @@ Findings so far: [report.md](report.md).
 To log everything to a file as well as the screen: `python src/run.py chain --seed 1 2>&1 | tee -a logs/seed1.log`
 (make `logs/` first). tqdm bars redraw in place on a terminal; in a log file they appear as lines.
 
+## Second dataset: XL-Sum Bengali
+
+Hypotheses and rules, fixed before any result: [xlsum/plan.md](xlsum/plan.md). Everything is written under `xlsum/`,
+so the headline study is never touched. The data downloads itself; no Kaggle login is needed.
+
+```bash
+python src/run_xlsum.py 1     # data, epoch tuning, baselines, G0 -> Gate 1: stop and read
+python src/run_xlsum.py 2     # full loop x 3 seeds, swaps, repair, figures
+```
+
+To run a single step by hand, set `COLLAPSE_DATASET=xlsum` first (PowerShell: `$env:COLLAPSE_DATASET="xlsum"`).
+
 ## What you see while it runs
 
 Training bar: loss (moving average) and learning rate. At the end of each epoch, validation on 500 val

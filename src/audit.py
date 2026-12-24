@@ -197,7 +197,10 @@ def main():
     A["gate0_pass"] = bool(A["copy_rate_verbatim_pct"] <= 50.0)
     A["seconds"] = round(time.time() - t0, 1)
 
-    out = df[["id", "category", "text", "summary"]].reset_index(drop=True)
+    cols = ["id", "category", "text", "summary"] + [c for c in ["orig_split"] if c in df.columns]
+    if "orig_split" in df.columns:
+        A["clean_rows_by_official_split"] = df.orig_split.value_counts().to_dict()
+    out = df[cols].reset_index(drop=True)
     out.to_parquet(p("data", "clean.parquet"), index=False)
     with open(p("data", "audit.json"), "w", encoding="utf-8") as f:
         json.dump(A, f, ensure_ascii=False, indent=2)
@@ -220,7 +223,7 @@ def main():
 def write_report(A):
     L = []
     L.append("# Data audit (plan section 4)\n")
-    L.append(f"Dataset: `{cfg['data']['raw_csv']}` (Kaggle hasanmoni/bengali-text-summarization). "
+    L.append(f"Dataset: `{cfg['data']['raw_csv']}` ({cfg['data'].get('source', 'Kaggle hasanmoni/bengali-text-summarization')}). "
              "All text passed through `csebuetnlp/normalizer` first. Lengths in words use the project word regex; "
              f"tokens use the `{cfg['model_name']}` tokenizer (slow).\n")
     L.append("## Rows\n")
@@ -262,7 +265,7 @@ def write_report(A):
     L.append(f"Rule: {A['gate0_rule']}.\n")
     L.append(f"Result: copy rate {A['copy_rate_verbatim_pct']}% → **{'PASS' if A['gate0_pass'] else 'FAIL'}**\n")
     L.append("## Still to do by hand\n")
-    L.append("- [ ] Licence: read it on the Kaggle page (not checked by script).")
+    L.append(f"- [ ] Licence: {cfg['data'].get('licence', 'read it on the Kaggle page (not checked by script)')}.")
     L.append("- [ ] Hand check: label the 50 pairs in `data/handcheck_50.csv`.\n")
     p("data", "audit.md").write_text("\n".join(L), encoding="utf-8")
 

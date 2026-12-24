@@ -13,6 +13,12 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+# Workspace: unset = headline study (project root). COLLAPSE_DATASET=xlsum -> everything under xlsum/
+# (config, data, runs, outputs, results), so the two studies never mix.
+DATASET = os.environ.get("COLLAPSE_DATASET", "").strip()
+WORK = ROOT / DATASET if DATASET else ROOT
+if not (WORK / "config.yaml").exists():
+    raise SystemExit(f"No config.yaml in {WORK}. Check COLLAPSE_DATASET.")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 try:
@@ -22,14 +28,14 @@ except Exception:
     pass
 
 
-def load_config(path: str | Path = ROOT / "config.yaml") -> dict:
+def load_config(path: str | Path = WORK / "config.yaml") -> dict:
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def p(*parts) -> Path:
-    """Path under the project root."""
-    return ROOT.joinpath(*parts)
+    """Path under the active workspace."""
+    return WORK.joinpath(*parts)
 
 
 # ---------------------------------------------------------------- text
