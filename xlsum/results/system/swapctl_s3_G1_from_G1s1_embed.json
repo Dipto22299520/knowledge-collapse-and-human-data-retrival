@@ -1,0 +1,23 @@
+{
+  "distinct2": 0.7939714920884007,
+  "vocab_size": 5170,
+  "shared_first3": 0.3715415019762846,
+  "empty_share": 0.0,
+  "mean_rouge1": 0.19554567543295023,
+  "mean_rouge2": 0.08064692831197186,
+  "mean_rougeL": 0.1721163416963578,
+  "mean_recall_rare": 0.16947455213882484,
+  "mean_recall_medium": 0.17403910123247884,
+  "mean_recall_common": 0.19905989217215195,
+  "mean_num_precision": 0.9672995780590716,
+  "mean_copy3": 0.4464597420932601,
+  "mean_num_recall": 0.12003058103975534,
+  "mean_length": 16.112648221343875,
+  "mean_empty": 0.0,
+  "mean_rep3": 0.005157740338983113,
+  "mean_labse": 0.6036398490014755,
+  "mean_bertscore": 0.7296767903293074,
+  "run": "swapctl_s3_G1_from_G1s1_embed",
+  "seed": 3,
+  "round": -3
+}

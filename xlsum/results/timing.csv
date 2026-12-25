@@ -9,3 +9,150 @@ score baseline_untuned,2026-12-25 03:59:45,9.5,{}
 train runs/seed1/G0,2026-12-25 03:59:57,305.6,{}
 generate outputs\seed1\G0_test.jsonl,2026-12-25 04:05:03,29.7,"{""n"": 1012, ""decode"": ""beam""}"
 score main_s1_G0,2026-12-25 04:05:33,7.6,{}
+generate outputs\seed1\G0_on_B.jsonl,2026-12-25 11:44:01,80.2,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed1/G1,2026-12-25 11:45:21,296.9,{}
+generate outputs\seed1\G1_test.jsonl,2026-12-25 11:50:19,29.2,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_G1,2026-12-25 11:50:48,7.6,{}
+generate outputs\seed1\G1_on_A.jsonl,2026-12-25 11:50:56,71.9,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed1/G2,2026-12-25 11:52:08,292.9,{}
+generate outputs\seed1\G2_test.jsonl,2026-12-25 11:57:01,27.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_G2,2026-12-25 11:57:29,7.6,{}
+generate outputs\seed1\G2_on_B.jsonl,2026-12-25 11:57:37,76.2,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed1/G3,2026-12-25 11:58:53,296.3,{}
+generate outputs\seed1\G3_test.jsonl,2026-12-25 12:03:49,26.6,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_G3,2026-12-25 12:04:16,7.5,{}
+generate outputs\seed1\G3_on_A.jsonl,2026-12-25 12:04:24,77.6,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed1/G4,2026-12-25 12:05:41,295.9,{}
+generate outputs\seed1\G4_test.jsonl,2026-12-25 12:10:38,29.5,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_G4,2026-12-25 12:11:07,7.5,{}
+generate outputs\seed1\G4_on_B.jsonl,2026-12-25 12:11:15,78.7,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed1/G5,2026-12-25 12:12:34,297.3,{}
+generate outputs\seed1\G5_test.jsonl,2026-12-25 12:17:31,31.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_G5,2026-12-25 12:18:03,7.6,{}
+train runs/seed1/H_B,2026-12-25 12:18:11,305.4,{}
+generate outputs\seed1\H_B_test.jsonl,2026-12-25 12:23:16,30.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s1_H_B,2026-12-25 12:23:47,7.6,{}
+train runs/seed2/G0,2026-12-25 12:23:57,306.5,{}
+generate outputs\seed2\G0_test.jsonl,2026-12-25 12:29:04,28.4,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_G0,2026-12-25 12:29:33,7.6,{}
+generate outputs\seed2\G0_on_B.jsonl,2026-12-25 12:29:43,75.4,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed2/G1,2026-12-25 12:30:58,293.1,{}
+generate outputs\seed2\G1_test.jsonl,2026-12-25 12:35:52,26.4,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_G1,2026-12-25 12:36:18,7.6,{}
+generate outputs\seed2\G1_on_A.jsonl,2026-12-25 12:36:26,76.4,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed2/G2,2026-12-25 12:37:43,288.7,{}
+generate outputs\seed2\G2_test.jsonl,2026-12-25 12:42:32,29.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_G2,2026-12-25 12:43:01,7.6,{}
+generate outputs\seed2\G2_on_B.jsonl,2026-12-25 12:43:09,77.1,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed2/G3,2026-12-25 12:44:26,292.3,{}
+generate outputs\seed2\G3_test.jsonl,2026-12-25 12:49:19,29.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_G3,2026-12-25 12:49:49,7.5,{}
+generate outputs\seed2\G3_on_A.jsonl,2026-12-25 12:49:57,74.7,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed2/G4,2026-12-25 12:51:11,295.6,{}
+generate outputs\seed2\G4_test.jsonl,2026-12-25 12:56:07,29.4,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_G4,2026-12-25 12:56:37,7.6,{}
+generate outputs\seed2\G4_on_B.jsonl,2026-12-25 12:56:45,75.8,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed2/G5,2026-12-25 12:58:00,302.6,{}
+generate outputs\seed2\G5_test.jsonl,2026-12-25 13:03:03,30.0,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_G5,2026-12-25 13:03:33,7.7,{}
+train runs/seed2/H_B,2026-12-25 13:03:41,301.7,{}
+generate outputs\seed2\H_B_test.jsonl,2026-12-25 13:08:43,28.9,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s2_H_B,2026-12-25 13:09:12,7.5,{}
+train runs/seed3/G0,2026-12-25 13:09:22,302.4,{}
+generate outputs\seed3\G0_test.jsonl,2026-12-25 13:14:25,28.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_G0,2026-12-25 13:14:53,7.5,{}
+generate outputs\seed3\G0_on_B.jsonl,2026-12-25 13:15:04,70.2,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed3/G1,2026-12-25 13:16:14,291.3,{}
+generate outputs\seed3\G1_test.jsonl,2026-12-25 13:21:06,28.1,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_G1,2026-12-25 13:21:34,7.5,{}
+generate outputs\seed3\G1_on_A.jsonl,2026-12-25 13:21:42,70.7,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed3/G2,2026-12-25 13:22:52,293.9,{}
+generate outputs\seed3\G2_test.jsonl,2026-12-25 13:27:47,26.1,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_G2,2026-12-25 13:28:13,7.6,{}
+generate outputs\seed3\G2_on_B.jsonl,2026-12-25 13:28:21,73.9,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed3/G3,2026-12-25 13:29:35,289.3,{}
+generate outputs\seed3\G3_test.jsonl,2026-12-25 13:34:24,29.4,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_G3,2026-12-25 13:34:54,7.5,{}
+generate outputs\seed3\G3_on_A.jsonl,2026-12-25 13:35:02,75.6,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed3/G4,2026-12-25 13:36:17,291.9,{}
+generate outputs\seed3\G4_test.jsonl,2026-12-25 13:41:09,27.4,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_G4,2026-12-25 13:41:37,7.4,{}
+generate outputs\seed3\G4_on_B.jsonl,2026-12-25 13:41:45,69.8,"{""n"": 3250, ""decode"": ""beam""}"
+train runs/seed3/G5,2026-12-25 13:42:54,285.8,{}
+generate outputs\seed3\G5_test.jsonl,2026-12-25 13:47:40,26.7,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_G5,2026-12-25 13:48:07,7.6,{}
+train runs/seed3/H_B,2026-12-25 13:48:15,289.3,{}
+generate outputs\seed3\H_B_test.jsonl,2026-12-25 13:53:05,28.1,"{""n"": 1012, ""decode"": ""beam""}"
+score main_s3_H_B,2026-12-25 13:53:33,7.6,{}
+generate outputs\swap\swap_s1_G5_from_G1_encoder_test.jsonl,2026-12-25 13:53:43,23.8,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s1_G5_from_G1_encoder,2026-12-25 13:54:07,6.4,{}
+generate outputs\swap\swap_s1_G5_from_G1_decoder_test.jsonl,2026-12-25 13:54:14,23.6,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s1_G5_from_G1_decoder,2026-12-25 13:54:38,5.7,{}
+generate outputs\swap\swap_s1_G5_from_G1_embed_test.jsonl,2026-12-25 13:54:44,22.9,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s1_G5_from_G1_embed,2026-12-25 13:55:07,5.4,{}
+generate outputs\swap\swapctl_s1_G1_from_G1s2_encoder_test.jsonl,2026-12-25 13:55:12,20.8,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s1_G1_from_G1s2_encoder,2026-12-25 13:55:33,5.2,{}
+generate outputs\swap\swapctl_s1_G1_from_G1s2_decoder_test.jsonl,2026-12-25 13:55:39,21.4,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s1_G1_from_G1s2_decoder,2026-12-25 13:56:00,5.3,{}
+generate outputs\swap\swapctl_s1_G1_from_G1s2_embed_test.jsonl,2026-12-25 13:56:06,20.9,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s1_G1_from_G1s2_embed,2026-12-25 13:56:27,5.3,{}
+generate outputs\swap\swap_s2_G5_from_G1_encoder_test.jsonl,2026-12-25 13:56:33,20.5,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s2_G5_from_G1_encoder,2026-12-25 13:56:53,5.3,{}
+generate outputs\swap\swap_s2_G5_from_G1_decoder_test.jsonl,2026-12-25 13:56:59,23.7,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s2_G5_from_G1_decoder,2026-12-25 13:57:23,5.4,{}
+generate outputs\swap\swap_s2_G5_from_G1_embed_test.jsonl,2026-12-25 13:57:28,22.6,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s2_G5_from_G1_embed,2026-12-25 13:57:51,5.3,{}
+generate outputs\swap\swapctl_s2_G1_from_G1s3_encoder_test.jsonl,2026-12-25 13:57:57,19.9,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s2_G1_from_G1s3_encoder,2026-12-25 13:58:17,5.2,{}
+generate outputs\swap\swapctl_s2_G1_from_G1s3_decoder_test.jsonl,2026-12-25 13:58:22,21.0,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s2_G1_from_G1s3_decoder,2026-12-25 13:58:43,5.2,{}
+generate outputs\swap\swapctl_s2_G1_from_G1s3_embed_test.jsonl,2026-12-25 13:58:49,21.2,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s2_G1_from_G1s3_embed,2026-12-25 13:59:10,5.3,{}
+generate outputs\swap\swap_s3_G5_from_G1_encoder_test.jsonl,2026-12-25 13:59:16,20.0,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s3_G5_from_G1_encoder,2026-12-25 13:59:36,5.2,{}
+generate outputs\swap\swap_s3_G5_from_G1_decoder_test.jsonl,2026-12-25 13:59:42,22.3,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s3_G5_from_G1_decoder,2026-12-25 14:00:04,5.3,{}
+generate outputs\swap\swap_s3_G5_from_G1_embed_test.jsonl,2026-12-25 14:00:10,22.1,"{""n"": 1012, ""decode"": ""beam""}"
+score swap_s3_G5_from_G1_embed,2026-12-25 14:00:32,5.4,{}
+generate outputs\swap\swapctl_s3_G1_from_G1s1_encoder_test.jsonl,2026-12-25 14:00:38,20.9,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s3_G1_from_G1s1_encoder,2026-12-25 14:00:59,5.3,{}
+generate outputs\swap\swapctl_s3_G1_from_G1s1_decoder_test.jsonl,2026-12-25 14:01:04,20.6,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s3_G1_from_G1s1_decoder,2026-12-25 14:01:25,5.4,{}
+generate outputs\swap\swapctl_s3_G1_from_G1s1_embed_test.jsonl,2026-12-25 14:01:31,20.8,"{""n"": 1012, ""decode"": ""beam""}"
+score swapctl_s3_G1_from_G1s1_embed,2026-12-25 14:01:52,5.2,{}
+train runs/cure/s1_G5_n500,2026-12-25 14:01:59,31.5,{}
+generate outputs\cure\cure_s1_G5_n500_test.jsonl,2026-12-25 14:02:31,25.4,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s1_G5_n500,2026-12-25 14:02:56,8.9,{}
+train runs/cure/s1_orig_n500,2026-12-25 14:03:05,26.6,{}
+generate outputs\cure\cure_s1_orig_n500_test.jsonl,2026-12-25 14:03:32,26.1,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s1_orig_n500,2026-12-25 14:03:58,7.8,{}
+train runs/cure/s1_G5_n1500,2026-12-25 14:04:06,76.9,{}
+generate outputs\cure\cure_s1_G5_n1500_test.jsonl,2026-12-25 14:05:23,25.5,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s1_G5_n1500,2026-12-25 14:05:49,7.5,{}
+train runs/cure/s1_orig_n1500,2026-12-25 14:05:56,75.8,{}
+generate outputs\cure\cure_s1_orig_n1500_test.jsonl,2026-12-25 14:07:12,26.8,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s1_orig_n1500,2026-12-25 14:07:39,7.8,{}
+train runs/cure/s2_G5_n500,2026-12-25 14:07:47,25.7,{}
+generate outputs\cure\cure_s2_G5_n500_test.jsonl,2026-12-25 14:08:13,25.9,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s2_G5_n500,2026-12-25 14:08:39,7.7,{}
+train runs/cure/s2_orig_n500,2026-12-25 14:08:47,26.5,{}
+generate outputs\cure\cure_s2_orig_n500_test.jsonl,2026-12-25 14:09:13,27.1,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s2_orig_n500,2026-12-25 14:09:41,7.9,{}
+train runs/cure/s2_G5_n1500,2026-12-25 14:09:49,75.0,{}
+generate outputs\cure\cure_s2_G5_n1500_test.jsonl,2026-12-25 14:11:04,24.6,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s2_G5_n1500,2026-12-25 14:11:28,7.6,{}
+train runs/cure/s2_orig_n1500,2026-12-25 14:11:36,75.8,{}
+generate outputs\cure\cure_s2_orig_n1500_test.jsonl,2026-12-25 14:12:52,24.8,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s2_orig_n1500,2026-12-25 14:13:17,7.7,{}
+train runs/cure/s3_G5_n500,2026-12-25 14:13:25,25.7,{}
+generate outputs\cure\cure_s3_G5_n500_test.jsonl,2026-12-25 14:13:50,22.5,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s3_G5_n500,2026-12-25 14:14:13,7.6,{}
+train runs/cure/s3_orig_n500,2026-12-25 14:14:21,26.5,{}
+generate outputs\cure\cure_s3_orig_n500_test.jsonl,2026-12-25 14:14:47,23.6,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s3_orig_n500,2026-12-25 14:15:11,7.9,{}
+train runs/cure/s3_G5_n1500,2026-12-25 14:15:19,75.0,{}
+generate outputs\cure\cure_s3_G5_n1500_test.jsonl,2026-12-25 14:16:34,22.4,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s3_G5_n1500,2026-12-25 14:16:57,7.4,{}
+train runs/cure/s3_orig_n1500,2026-12-25 14:17:04,75.8,{}
+generate outputs\cure\cure_s3_orig_n1500_test.jsonl,2026-12-25 14:18:20,23.9,"{""n"": 1012, ""decode"": ""beam""}"
+score cure_s3_orig_n1500,2026-12-25 14:18:44,7.7,{}
