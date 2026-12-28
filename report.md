@@ -1,6 +1,6 @@
 # Report: does a Bangla summarizer collapse when it trains on its own summaries?
 
-**Status:** draft, updated 25 December 2026 with the XL-Sum Bengali replication (section 9). Sections 1–8 cover the headline study: the main loop (3 seeds) and every section 8 experiment.
+**Status:** draft, updated 29 December 2026 with 3 seeds of prevention, a human-only control with equal training steps (section 7) and related work (section 12). Sections 1–8 cover the headline study, and section 9 the XL-Sum Bengali replication.
 **Still pending:** the LLM judge with the 50-item human check, and the Step 0 hand check and licence.
 
 Plan: [plan.md](plan.md). Settings: [config.yaml](config.yaml). All numbers: [results/summary.csv](results/summary.csv) and [results/report_numbers.json](results/report_numbers.json). Figures are rebuilt with `python src/report.py`. XL-Sum has its own [plan](xlsum/plan.md), [settings](xlsum/config.yaml) and [results](xlsum/results/summary.csv).
@@ -40,8 +40,8 @@ The two conditions set for "go":
 | Pools | test 2,000 · val 1,000 · A 20,000 · B 20,000 · C 10,000 |
 | Training | 3 epochs, batch 32, lr 5e-4, **last checkpoint always** (`best/` saved but not used) |
 | Decoding | beam 4 for training summaries and for test |
-| Runs | G0–G5 + H_B × 3 seeds, baselines, part swaps, 18 cure runs, 2 prevention chains, 1 sampling chain |
-| Real compute | 5.8 GPU hours in total (plan estimate: 19.5 h) |
+| Runs | G0–G5 + H_B × 3 seeds, baselines, part swaps, 18 cure runs, 2 prevention chains × 3 seeds, 9 human-only control runs, 1 sampling chain |
+| Real compute | 5.8 GPU hours for the original study (plan estimate: 19.5 h); prevention seeds 2–3 and the human-only controls came later |
 
 **Gate 1 passed.** G0 ROUGE-2 is 25.37, against 14.47 for lead-1 and 13.64 for the untuned model.
 
@@ -125,7 +125,7 @@ This does not support the tail-loss hypothesis. Only the common group falls reli
 
 This is the clearest signal in the study. From G1 to G5, copying rises by 9.9 / 8.1 / 8.4 points and length by 0.76 / 0.59 / 0.55 words (seeds 1 / 2 / 3), and every bootstrap interval excludes zero. Every round makes the outputs more extractive and longer, in every seed, and moves them further from human headline style. The model was already more extractive than humans (46% vs 24%), and **the loop amplifies the model's own bias.**
 
-**There is no diversity loss.** Distinct-2 is flat and vocabulary *grows*, because copying pulls in more article words. This differs from Guo et al. (2024), who found falling diversity on English news summaries. A likely reason: our input articles stay human and anchor the vocabulary.
+**There is no diversity loss.** Distinct-2 is flat and vocabulary *grows*, because copying pulls in more article words. This differs from Guo et al. (2024), who found falling diversity on English XL-Sum summaries. Human input articles alone do not explain the difference, because Guo et al. also regenerate summaries for their original training examples. Their model (OPT-350M, decoder-only), language and decoding (nucleus sampling with p = 0.1 and temperature 0.3, against our beam search) all differ from ours. We have not tested which one matters.
 
 ### Hidden knowledge: likelihood of human summaries collapses
 
@@ -191,29 +191,50 @@ Fine-tuning on *n* human pairs from pool C. Both starting points get the same nu
 | 2,000 | 23.65 | 21.96 | +1.69 | 43% | 2.03 / 3.09 |
 | 4,000 | 23.89 | 22.56 | +1.33 | 53% | 1.97 / 2.52 |
 
-- **The control passes.** Starting from G5 beats starting fresh at every *n*, in every seed. So the collapsed model still holds useful task knowledge, and the human data really repairs it rather than retraining from zero.
+- **The control passes.** Starting from G5 beats starting fresh at every *n*, in every seed. So the collapsed model still holds useful task knowledge, and the human data really repairs it rather than retraining from zero. Undertraining of the fresh model does not explain this at 4,000 pairs: given 1,875 steps instead of 375, the fresh model reaches 22.28, still below the 23.89 from G5 in every seed (+1.15 / +1.91 / +1.77). The 500 and 2,000 sizes were not rerun this way.
 - **Repair is partial.** Even 4,000 pairs recover only half the loop loss, and no run reaches G1 (24.99).
 - **Likelihood recovers almost at once.** 500 pairs take NLL from 4.04 to 2.19, already better than G1's 2.77. So the hidden-knowledge damage is shallow and cheap to fix. The damage to what the model actually generates is deeper.
 
 ---
 
-## 7. Prevention: mix human data into every round (8d, seed 1 only)
+## 7. Prevention: mix human data into every round (8d, 3 seeds)
+
+In every round, 10% or 20% of the synthetic summaries are replaced with human ones. The same positions are picked every round, so over the two alternating pools the 10% chain sees 4,000 distinct human pairs and the 20% chain sees 8,000.
+
+| Mean of 3 seeds | ROUGE-2 G1 | ROUGE-2 G5 | Loop loss | Copied 3-grams, G1 → G5 | G5 NLL |
+|---|---|---|---|---|---|
+| Main (0% human) | 24.99 | 22.65 | 2.33 | 50.8% → 59.6% (+8.8) | 4.04 |
+| 10% human per round | 24.91 | 23.18 | 1.73 | 51.2% → 61.1% (+9.9) | 2.88 |
+| 20% human per round | 25.06 | 23.40 | 1.67 | 51.1% → 60.8% (+9.7) | 2.52 |
+
+- **Mixing does not stop the copying.** Copying rises about as much as in the main chain, in every seed.
+- **The ROUGE-2 benefit is small and not proven.** G5 ends higher than the main chain in every seed: +0.88 / +0.65 / +0.06 for 10% and +1.06 / +0.90 / +0.28 for 20%. Both fail the 2× seed-spread condition.
+- **Mixing protects likelihood strongly:** NLL 2.88 and 2.52 against 4.04, in every seed.
+
+### Is the loop better than using the human pairs alone?
+
+The control trains the original model on 4,000 or 8,000 human pairs from pool C. The section 6 runs give a model 3 epochs over its own small set, so 4,000 pairs get only 375 steps, while each chain round gets 1,875. The control was therefore also run with 1,875 steps. Both versions are shown.
+
+| Mean of 3 seeds | Human pairs | Steps | ROUGE-2 | LaBSE | Copied 3-grams | NLL |
+|---|---|---|---|---|---|---|
+| Human only | 4,000 | 375 | 22.56 | 64.25 | 47.7% | 2.52 |
+| Human only | 4,000 | 1,875 | 22.28 | 65.48 | **40.2%** | 2.37 |
+| 10% chain, G5 | 4,000 | 1,875 per round | **23.18** | 65.10 | 61.1% | 2.88 |
+| Human only | 8,000 | 750 | 21.08 | 60.99 | 47.7% | 2.38 |
+| Human only | 8,000 | 1,875 | **24.04** | **66.79** | **43.2%** | 2.00 |
+| 20% chain, G5 | 8,000 | 1,875 per round | 23.40 | 65.30 | 60.8% | 2.52 |
+
+- **ROUGE-2 depends on how much human data there is.** At equal steps, the 10% chain beats 4,000 human pairs alone (+0.80 / +1.36 / +0.55), but the 20% chain loses to 8,000 human pairs alone (−0.16 / −0.69 / −1.07). The sign holds in all 3 seeds, but both gaps fail the 2× seed-spread condition, so neither is a firm result.
+- **The chains copy far more than human-only training:** +21.0 points at 4,000 pairs and +17.7 at 8,000, more than 8× the seed spread.
+- **Human-only training also gives better likelihood** at both sizes (by about 0.5 nats/token).
+- **Synthetic data helps when used once.** G1 of the 20% chain scores 25.06, above the 24.04 of 8,000 human pairs alone, in every seed. By G5 that advantage is gone.
+- **The 750-step run is not a fair control.** It scores below 4,000 pairs, and its outputs have odd openings: 14% start with "দেশের" and about half start with a quote mark, against 0.1% and 4% of human headlines. Both artefacts disappear at 1,875 steps, so it was undertrained.
+
+**Limits of this comparison:** headlines only; no bootstrap intervals yet; the control uses pool C while the chains use pools A and B. The 1,875-step and 8,000-pair controls ran on a second machine (RTX 5070 Ti). Retraining one server run there (4,000 pairs, seed 1) gave ROUGE-2 22.73 against 22.55 and copying 47.7% against 47.5%. The steps were equalized after seeing the 750-step result, so this control is exploratory.
+
+Seed 1 by round, including the sampling chain of section 8:
 
 ![Variants, seed 1](results/plots/fig7_variants_seed1.png)
-
-| Chain (seed 1) | G1 | G5 | Loop loss | G5 NLL |
-|---|---|---|---|---|
-| Main (0% human) | 25.02 | 22.55 | 2.47 | 4.07 |
-| 10% human per round | 25.01 | 23.43 | 1.59 | 2.85 |
-| 20% human per round | 25.30 | 23.61 | 1.69 | 2.51 |
-| Original + 4,000 human only (cure) | — | 22.55 | — | 2.52 |
-
-- **Mixing slows collapse in ROUGE-2 by about a third but does not stop it.**
-- **20% is not clearly better than 10% on ROUGE-2.** The difference is within the noise expected from one seed.
-- **Mixing protects likelihood strongly:** NLL 2.85 and 2.51 against 4.07.
-- **The synthetic data still adds value.** The mixing subset is drawn with the same seed every round, so the 10% chain saw 4,000 distinct human pairs in total and the 20% chain 8,000. The 10% chain beats "original + 4,000 human" by 0.9 ROUGE-2.
-- **Missing comparison:** there is no "original + 8,000" run for the 20% chain.
-- **This is one seed only:** a direction, not a proof.
 
 ---
 
@@ -320,13 +341,17 @@ The encoder swap recovers 59% of the ROUGE-2 loss. The mean decoder gain is smal
 2. The damage is **extractive drift**: the loop amplifies the model's own preference for copying from the article. This was exploratory on headlines and **confirmed as a fixed hypothesis on XL-Sum**.
 3. **Hidden-knowledge loss is large** on both datasets and appears after the very first synthetic round. ROUGE-2 misses it.
 4. The copy bias sits mainly in the encoder on both datasets, and the embeddings carry no damage. The decoder matters on headlines, but not measurably on XL-Sum.
-5. A small amount of human data repairs likelihood fast on both datasets, and copying on XL-Sum. Output quality recovers only in part. Starting from the collapsed model beats starting fresh on headlines at every size, but on XL-Sum only at 500 pairs.
+5. A small amount of human data repairs likelihood fast on both datasets, and copying on XL-Sum. ROUGE-2 recovers only in part. Starting from the collapsed model beats starting fresh on headlines at every size, but on XL-Sum only at 500 pairs.
+6. **Mixing in 10–20% human data each round does not stop the copying** (3 seeds, headlines only). It protects likelihood, and its ROUGE-2 benefit is small and fails the seed-spread condition. The same number of human pairs used alone gives far less copying.
 
 **Claims to avoid:**
 - "Rare words are lost first": not supported on either dataset. "Rare words are safe" is wrong too: rare-word recall falls on XL-Sum, along with the other groups.
 - "Collapse reduces diversity": distinct-2 and vocabulary do not fall on either dataset. "There is no diversity loss at all" is also too strong: on XL-Sum more summaries share the same opening words.
 - "Collapse is worse for real summaries than for headlines": too much differs between the two datasets.
-- Anything from prevention or sampling stated as a result rather than a direction: one seed only.
+- Anything from sampling stated as a result rather than a direction: one seed only.
+- "Mixing beats human data alone" or the reverse, on ROUGE-2: the direction flips between 4,000 and 8,000 pairs, and neither gap passes the seed-spread condition.
+- "Summary quality falls": ROUGE-2 and similarity to the human summary fall and copying rises. Whether readers find the summaries worse is not tested yet.
+- "Training on model summaries increases copying" as our discovery: known for one round (section 12).
 - "First collapse study in Bangla" (plan section 10).
 
 **Threats:**
@@ -338,12 +363,11 @@ The encoder swap recovers 59% of the ROUGE-2 loss. The mean decoder gain is smal
 
 **For ACL (plan section 14), in order of value:**
 1. The LLM judge and human check, now on both datasets.
-2. 3 seeds for prevention, with an "original + 8,000" control.
-3. A bigger BanglaT5 or a decoder-only model.
+2. A bigger BanglaT5 or a decoder-only model.
 
-XL-Sum Bengali, first on the earlier list, is done.
+XL-Sum Bengali and 3 seeds of prevention with an "original + 8,000" control, both on the earlier list, are done.
 
-The ARR deadline is 4 January 2027, 10 days from this update.
+The ARR deadline is 4 January 2027, 6 days from this update.
 
 ---
 
@@ -353,7 +377,28 @@ The ARR deadline is 4 January 2027, 10 days from this update.
 |---|---|---|
 | LLM judge, 600 outputs (H_B, G1, G5 × 200) | not built yet | Faithful / complete / fluent. Checks whether longer, more extractive G5 headlines are actually worse to a reader. |
 | 50-item human check of the judge | two people | Required before reporting the judge |
+| Bootstrap intervals for prevention and the human-only control | needs the per-article files from both machines | Section 7 rests on the seed-spread check only |
 | Step 0 hand checks (`data/handcheck_50.csv`, `xlsum/data/handcheck_50.csv`) and the Kaggle dataset licence | you | Gate 0 items still open. XL-Sum's licence is CC BY-NC-SA 4.0 (dataset card). |
+
+---
+
+## 12. Related work and what is new
+
+Search done on 29 December 2026. It was broad but not exhaustive.
+
+| Paper | What it shows | What it does not cover |
+|---|---|---|
+| [Guo et al., Findings of NAACL 2024](https://arxiv.org/abs/2311.09807) (closest) | Six rounds of recursive fine-tuning (OPT-350M, from the base model each time) on three English tasks, including news summarization on XL-Sum. Lexical and syntactic diversity fall. Adding fresh human data (10% subsets) "only minimally mitigates" the fall. | Copying from the article, ROUGE, where the damage sits, repair |
+| [Zhang et al., ACL 2022](https://arxiv.org/abs/2106.03441) | Students trained on teacher-written summaries copy more. On CNN/DailyMail, novel 3-grams are 75.5% for students trained on human summaries and 24.4% for students trained on teacher summaries. | More than one round |
+| [Song et al., Findings of EMNLP 2023](https://aclanthology.org/2023.findings-emnlp.468.pdf) | Sequence-level distillation reduces abstractiveness, with a method to counter it | A recursive loop |
+| [Yi et al., 2025 (arXiv 2510.16657)](https://arxiv.org/pdf/2510.16657) | Iterative retraining of SmolLM2-135M on XSum. Without filtering, ROUGE-1 only fluctuates around its start over 15 rounds. | Copying |
+| [Shetty, 2026 preprint](https://globalresearchspace.com/space?star=W7239413904) | Five generations of multilingual collapse, including Bengali. **Only the abstract was seen, through an aggregator; read it before citing.** | By its abstract, not a summarization study |
+
+**What this means for our claims:**
+
+- **Not new:** that model-written summaries make a summarizer copy more (one round), that recursive training was tried on summarization, or that collapse was studied in Bengali.
+- **New, as far as this search shows:** copying keeps growing round after round while the articles stay human, distinct-2 and vocabulary do not reveal it, and part swaps place most of the copying drift in the encoder.
+- **Must be discussed:** Guo et al. find falling diversity on English XL-Sum and we do not on Bengali XL-Sum.
 
 ---
 

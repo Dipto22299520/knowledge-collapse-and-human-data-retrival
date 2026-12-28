@@ -307,3 +307,32 @@ generate outputs\prevent20\seed3\G4_on_B.jsonl,2026-12-26 02:02:17,188.2,"{""n""
 train runs/prevent20/seed3/G5,2026-12-26 02:05:25,314.5,{}
 generate outputs\prevent20\seed3\G5_test.jsonl,2026-12-26 02:10:40,25.3,"{""n"": 2000, ""decode"": ""beam""}"
 score prevent20_s3_G5,2026-12-26 02:11:06,10.4,{}
+train runs/check/s1_orig_n4000,2026-12-29 00:04:12,67.7,{}
+generate outputs\check\s1_orig_n4000_test.jsonl,2026-12-29 00:05:20,33.3,"{""n"": 2000, ""decode"": ""beam""}"
+train runs/cure/s1_orig_n8000,2026-12-29 00:05:57,118.0,{}
+generate outputs\cure\cure_s1_orig_n8000_test.jsonl,2026-12-29 00:07:55,28.6,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s1_orig_n8000,2026-12-29 00:08:25,12.5,{}
+train runs/cure/s2_orig_n8000,2026-12-29 00:08:37,115.2,{}
+generate outputs\cure\cure_s2_orig_n8000_test.jsonl,2026-12-29 00:10:33,27.5,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s2_orig_n8000,2026-12-29 00:11:01,9.8,{}
+train runs/cure/s3_orig_n8000,2026-12-29 00:11:11,118.6,{}
+generate outputs\cure\cure_s3_orig_n8000_test.jsonl,2026-12-29 00:13:10,29.7,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s3_orig_n8000,2026-12-29 00:13:40,10.9,{}
+train runs/cure/s1_orig_n8000_steps1875,2026-12-29 00:14:30,294.9,{}
+generate outputs\cure\cure_s1_orig_n8000_steps1875_test.jsonl,2026-12-29 00:19:25,28.4,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s1_orig_n8000_steps1875,2026-12-29 00:19:55,12.8,{}
+train runs/cure/s2_orig_n8000_steps1875,2026-12-29 00:20:08,290.7,{}
+generate outputs\cure\cure_s2_orig_n8000_steps1875_test.jsonl,2026-12-29 00:24:58,27.6,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s2_orig_n8000_steps1875,2026-12-29 00:25:27,12.1,{}
+train runs/cure/s3_orig_n8000_steps1875,2026-12-29 00:25:39,485.6,{}
+generate outputs\cure\cure_s3_orig_n8000_steps1875_test.jsonl,2026-12-29 00:33:45,35.5,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s3_orig_n8000_steps1875,2026-12-29 00:34:21,16.4,{}
+train runs/cure/s1_orig_n4000_steps1875,2026-12-29 00:34:38,508.2,{}
+generate outputs\cure\cure_s1_orig_n4000_steps1875_test.jsonl,2026-12-29 00:43:06,32.8,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s1_orig_n4000_steps1875,2026-12-29 00:43:40,12.2,{}
+train runs/cure/s2_orig_n4000_steps1875,2026-12-29 00:43:53,425.6,{}
+generate outputs\cure\cure_s2_orig_n4000_steps1875_test.jsonl,2026-12-29 00:50:58,27.4,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s2_orig_n4000_steps1875,2026-12-29 00:51:26,10.6,{}
+train runs/cure/s3_orig_n4000_steps1875,2026-12-29 00:51:37,424.5,{}
+generate outputs\cure\cure_s3_orig_n4000_steps1875_test.jsonl,2026-12-29 00:58:42,31.3,"{""n"": 2000, ""decode"": ""beam""}"
+score cure_s3_orig_n4000_steps1875,2026-12-29 00:59:14,11.1,{}

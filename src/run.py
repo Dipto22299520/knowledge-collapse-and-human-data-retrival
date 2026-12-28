@@ -7,6 +7,7 @@
   python src/run.py prevent --frac 0.1    # 8d, seed 1
   python src/run.py sample                # 8e, optional
   python src/run.py cure                  # 8c
+  python src/run.py human_only            # section 7 control: human pairs alone, same steps as a chain round
   python src/run.py swap                  # 8b
   python src/evaluate.py collect          # merge results
 """
@@ -172,6 +173,25 @@ def cure(ns=None, seeds=None):
                 score_run(name, s, n, f"outputs/cure/{name}_test.jsonl", model_dir=model_path(rd))
 
 
+def human_only(ns=(8000, 4000), seeds=None):
+    """Control for `prevent`: original model on n human pairs (pool C).
+    n=8000 also gets the cure() step count; every n gets the steps of one chain round, so training length is equal."""
+    require_gate1()
+    seeds = seeds or cfg["chain"]["seeds"]
+    T = cfg["training"]
+    round_steps = math.ceil(len(load_split("A")) / T["batch_size"]) * T["epochs"]
+    jobs = [(8000, math.ceil(8000 / T["batch_size"]) * T["epochs"], "")] if 8000 in ns else []
+    jobs += [(n, round_steps, f"_steps{round_steps}") for n in ns]
+    for n, steps, suffix in jobs:
+        for s in seeds:
+            tag = f"s{s}_orig_n{n}{suffix}"
+            rd, name = f"runs/cure/{tag}", f"cure_{tag}"
+            with timed(f"train {rd}"):
+                train(rd, "C", "human", seed=s, max_examples=n, steps=steps, val_size=0)
+            gen_to_file(model_path(rd), "test", f"outputs/cure/{name}_test.jsonl", desc=f"test {name}")
+            score_run(name, s, n, f"outputs/cure/{name}_test.jsonl", model_dir=model_path(rd))
+
+
 # ---------------------------------------------------------------- 8b swaps
 
 def _part_keys(sd, part):
@@ -215,7 +235,7 @@ def swap(seeds=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["tune", "pilot", "baselines", "g0", "gate1", "chain", "prevent", "sample", "cure", "swap"])
+    ap.add_argument("cmd", choices=["tune", "pilot", "baselines", "g0", "gate1", "chain", "prevent", "sample", "cure", "human_only", "swap"])
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--frac", type=float, default=0.1)
     ap.add_argument("--force", action="store_true", help="run chain without a Gate 1 pass")
@@ -233,6 +253,7 @@ def main():
     elif a.cmd == "sample":
         require_gate1(); chain(a.seed, tag="sample", decode="sample")
     elif a.cmd == "cure": cure()
+    elif a.cmd == "human_only": human_only()
     elif a.cmd == "swap": swap()
 
 

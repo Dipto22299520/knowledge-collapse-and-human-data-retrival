@@ -57,8 +57,9 @@ python src/run.py g0 --seed 3 && python src/run.py chain --seed 3
 # Section 8
 python src/run.py swap                    # 8b: part swaps (no training)
 python src/run.py cure                    # 8c: 500/2000/4000 human pairs, from G5 vs from the original model
-python src/run.py prevent --frac 0.1      # 8d
+python src/run.py prevent --frac 0.1      # 8d (add --seed 2 / --seed 3 for the other seeds)
 python src/run.py prevent --frac 0.2
+python src/run.py human_only              # control for 8d: the same human pairs alone, equal training steps
 python src/run.py sample                  # 8e, optional: top-p 0.95 in place of beam 4
 python src/evaluate.py collect
 python src/report.py                      # figures in results/plots/, numbers, and (with per_article.csv)
