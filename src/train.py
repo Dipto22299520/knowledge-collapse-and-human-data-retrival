@@ -35,6 +35,13 @@ def set_seed(s):
     random.seed(s); np.random.seed(s); torch.manual_seed(s); torch.cuda.manual_seed_all(s)
 
 
+def human_picks(n: int, human_frac: float, mix_seed: int) -> list[int]:
+    """Positions (in the pool) whose summary stays human. The same for every run with the same seed."""
+    if human_frac <= 0:
+        return []
+    return np.random.RandomState(mix_seed).choice(n, int(round(human_frac * n)), replace=False).tolist()
+
+
 def load_targets(ids, summaries: str, human_frac=0.0, mix_seed=0) -> dict[int, str]:
     """summaries: 'human' or a path to a jsonl of {id, summary} written by a previous model.
     human_frac: replace this share of synthetic summaries with human ones (prevention runs)."""
@@ -47,11 +54,8 @@ def load_targets(ids, summaries: str, human_frac=0.0, mix_seed=0) -> dict[int, s
     if missing:
         raise SystemExit(f"{len(missing)} training ids have no synthetic summary in {summaries}")
     out = {i: syn[i] for i in ids}  # NOT filtered: empty/broken kept (plan section 3)
-    if human_frac > 0:
-        rs = np.random.RandomState(mix_seed)
-        pick = rs.choice(len(ids), int(round(human_frac * len(ids))), replace=False)
-        for j in pick:
-            out[ids[j]] = human[ids[j]]
+    for j in human_picks(len(ids), human_frac, mix_seed):
+        out[ids[j]] = human[ids[j]]
     return out
 
 
@@ -68,6 +72,14 @@ def collate(enc_src, enc_tgt, pad):
     return x, a, y
 
 
+def protected_loss(model, x, a, y, is_human):
+    """Only human-written examples send gradient into the encoder; synthetic ones still train the decoder.
+    The embedding table is shared by both sides, so it still gets gradient from every example."""
+    h = model.get_encoder()(input_ids=x, attention_mask=a).last_hidden_state
+    h = torch.where(is_human[:, None, None], h, h.detach())
+    return model(encoder_outputs=(h,), attention_mask=a, labels=y).loss
+
+
 def validate(model, val_ids, golds, sem, step, desc):
     live = LiveScorer(golds, sem)
     generate(model, val_ids, desc=desc, live=live)
@@ -76,7 +88,8 @@ def validate(model, val_ids, golds, sem, step, desc):
 
 
 def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=None, human_frac=0.0,
-          val_size=None, eval_every=None, no_semantic=False):
+          val_size=None, eval_every=None, no_semantic=False, human_encoder=False, human_only=False):
+    """human_encoder: only human examples update the encoder. human_only: train on the human share alone."""
     run_dir = p(run_dir)
     if is_done(run_dir):
         print(f"{run_dir} already DONE, skipping"); return run_dir
@@ -85,13 +98,24 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
     T = cfg["training"]
     if T["epochs"] is None and not steps:
         raise SystemExit("config training.epochs is not set. Run `python src/run.py tune` first.")
+    torch.cuda.empty_cache()  # give back memory cached by generation; otherwise training can spill into slow shared memory
     set_seed(seed)
 
     ids = load_split(pool)
     if max_examples:
         ids = ids[:max_examples]
     assert_no_test_leak(ids)
-    targets = load_targets(ids, summaries, human_frac, mix_seed=seed * 1000 + 7)
+    mix_seed = seed * 1000 + 7
+    picks = human_picks(len(ids), human_frac, mix_seed)
+    if (human_encoder or human_only) and not picks:
+        raise SystemExit("human_encoder / human_only need human_frac > 0")
+    if human_only:
+        ids = [ids[j] for j in picks]
+        targets = load_targets(ids, "human")
+    else:
+        targets = load_targets(ids, summaries, human_frac, mix_seed=mix_seed)
+    is_human = np.zeros(len(ids), dtype=bool)
+    is_human[picks if summaries != "human" else slice(None)] = True
     tok = tokenizer()
     mtl = max_target_len()
     src = article_ids(ids)
@@ -156,7 +180,11 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
             idx = order[k0 : k0 + bs]
             x, a, y = collate([src[i] for i in idx], [tgt[i] for i in idx], pad)
             with torch.autocast("cuda", dtype=torch.bfloat16):
-                loss = model(input_ids=x.cuda(), attention_mask=a.cuda(), labels=y.cuda()).loss / ga
+                if human_encoder:
+                    loss = protected_loss(model, x.cuda(), a.cuda(), y.cuda(),
+                                          torch.from_numpy(is_human[idx]).cuda()) / ga
+                else:
+                    loss = model(input_ids=x.cuda(), attention_mask=a.cuda(), labels=y.cuda()).loss / ga
             if not torch.isfinite(loss):
                 raise RuntimeError(f"non-finite loss at step {step}")
             loss.backward()
@@ -187,6 +215,7 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
     tok.save_pretrained(run_dir / "last")
     info = {"pool": pool, "summaries": summaries, "seed": seed, "init": init or cfg["model_name"],
             "n_examples": len(ids), "empty_targets": n_empty, "human_frac": human_frac, "steps": total,
+            "human_encoder": human_encoder, "human_only": human_only,
             "final_train_loss_ema": run_loss, "best_val_rouge2": best, "seconds_this_session": time.time() - t0}
     (run_dir / "val_history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
     (run_dir / "train_log.json").write_text(json.dumps(info, indent=2), encoding="utf-8")

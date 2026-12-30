@@ -1,7 +1,75 @@
-# Knowledge collapse in a Bangla summarizer: POC
+# Knowledge collapse in a Bangla summarizer
 
-Does BanglaT5-small get worse when each new model trains on the previous model's summaries?
-How much fresh human data repairs it? The full design is in [plan.md](plan.md).
+What happens when a summarizer is trained on its own summaries, round after round? Does mixing in human data stop the damage?
+
+## Status, 30 December 2026
+
+### Setup in short
+
+A model is trained on human summaries (G0). It writes summaries for new articles, and the next model trains on those, for five rounds (G1 to G5). Articles are always human-written; only the summaries become synthetic. Every round starts again from the original pretrained model. Main setup: BanglaT5-small (60M parameters), Bangla news headlines, 20,000 training pairs per round, 2,000 test articles, 3 seeds.
+
+### What we found on headlines
+
+Round 5, mean of 3 seeds:
+
+| | Before the loop (G0) | No human data | 10% human per round | 20% human per round |
+|---|---|---|---|---|
+| ROUGE-2 | 25.24 | 22.65 | 23.18 | 23.40 |
+| Summary 3-grams copied from the article (humans: 24%) | 45.7% | 59.6% | 61.1% | 60.8% |
+| Loss on human headlines (nats per token, lower is better) | 1.80 | 4.04 | 2.88 | 2.52 |
+
+1. **The loop damages the model.** ROUGE-2 falls from G1 to G5 in every seed, and the model copies more each round.
+2. **Human data repairs one kind of damage and not another.** It protects likelihood well and ROUGE-2 only a little (not a firm result), and it does not reduce copying at all.
+3. **The copying drift sits mostly in the encoder** (part swaps between rounds; descriptive).
+
+### Can the copying be stopped? The "ruler"
+
+Same 10% human data, used differently: sample 16 candidate summaries per article, then keep one whose copying matches the human summaries, preferring the candidate that agrees most with the others. The rules were fixed first in [fix_plan.md](fix_plan.md). **Success needs less copying and no loss of ROUGE-2.**
+
+Headlines, round 5, mean of seeds 1 and 2 (seed 3 is still running):
+
+| | Copied 3-grams | ROUGE-2 | ROUGE-L | LaBSE |
+|---|---|---|---|---|
+| Before the loop | 45.9% | 25.25 | 40.51 | 67.5 |
+| Usual mixing, 10% human | 60.5% | **23.34** | 38.08 | 65.3 |
+| Ruler, 10% human | **38.5%** | 22.37 | 38.07 | 65.7 |
+
+- **The ruler has failed its planned test.** Its ROUGE-2 is below usual mixing by 1.24 in seed 1 (95% interval −2.04 to −0.51) and 0.71 in seed 2 (−1.45 to 0.07). One seed clearly below is a fail, whatever seed 3 shows.
+- **What it suggests:** with copying held below its starting level, quality scores still fall about as much. Copying may be a symptom of the collapse and not its cause. We noticed this after seeing the results, so it is a lead, not a tested claim.
+
+### What went wrong
+
+- **XL-Sum Bengali is not a sound second dataset here.** The loop met our fixed rule on it, but the models were faulty before the loop: about 91% of their summaries open with a form of "বাংলাদেশ", against 23% for humans. Training three times longer did not fix it, and the cause is unknown. The scores did not show it; reading outputs did. Details: [report.md, section 9](report.md).
+- **Our first planned fix failed on XL-Sum.** It combined the ruler with letting only human examples update the encoder. The ruler alone passed there, which is why it was retested on headlines. Plan: [xlsum/fix_plan.md](xlsum/fix_plan.md).
+
+### Known weaknesses
+
+- One small model and one sound dataset, both Bangla.
+- Closest prior work: [Guo et al. (2024)](https://arxiv.org/abs/2311.09807) ran a similar loop on English summarization, measured diversity, and found that 10% human data helped little.
+- ROUGE is coarse on headlines of about 7 words. There are no human ratings yet.
+
+### In progress
+
+| Step | State |
+|---|---|
+| Ruler on headlines, seed 3 | running |
+| Blind rating by two Bangla readers, 80 articles ([rules](human_eval/plan.md)) | sheets built, not yet rated |
+| The loop on sarvam-1, 2.5B parameters, decoder-only, 1 seed ([rules](xlsum/big_plan.md)) | code tested on a tiny model, not yet run |
+
+### Where to look
+
+| | |
+|---|---|
+| Full report, with intervals and related work | [report.md](report.md) |
+| Original design | [plan.md](plan.md) |
+| The ruler and the other fixes | [src/fix.py](src/fix.py), analysis in [src/fix_report.py](src/fix_report.py) |
+| Bigger model | [src/big.py](src/big.py) |
+| Human rating | [src/human_eval.py](src/human_eval.py) |
+| Numbers | [results/summary.csv](results/summary.csv) (main study), [results/fix_rounds.csv](results/fix_rounds.csv) and [results/fix_comparisons.csv](results/fix_comparisons.csv) (ruler), the same names under [xlsum/results/](xlsum/results) |
+
+---
+
+## Main study
 
 - Model: `csebuetnlp/banglat5_small`, full fine-tuning, bf16
 - Data: Kaggle `hasanmoni/bengali-text-summarization` (80,331 Prothom Alo article–headline pairs)
@@ -71,7 +139,18 @@ Findings so far: [report.md](report.md).
 To log everything to a file as well as the screen: `python src/run.py chain --seed 1 2>&1 | tee -a logs/seed1.log`
 (make `logs/` first). tqdm bars redraw in place on a terminal; in a log file they appear as lines.
 
+## Ruler experiment
+
+```bash
+python src/fix.py --seeds 1 2 3 --arms mix ruler human       # headlines, resumable
+python src/fix_report.py                                     # planned test, results by round
+COLLAPSE_DATASET=xlsum python src/fix.py --seeds 1 2 3       # XL-Sum, all arms
+COLLAPSE_DATASET=xlsum python src/big.py base                # sarvam-1: G0 and its health check
+```
+
 ## Second dataset: XL-Sum Bengali
+
+**Read the warning in [report.md](report.md), section 9, before using these results.**
 
 Hypotheses and rules, fixed before any result: [xlsum/plan.md](xlsum/plan.md). Everything is written under `xlsum/`,
 so the headline study is never touched. The data downloads itself; no Kaggle login is needed.
@@ -127,4 +206,4 @@ Back up `outputs/`, `results/` and `judge/` off the server after each seed (plan
 
 ## Not built yet
 
-- LLM judge + 50-item human check (section 7)
+- LLM judge (plan section 7)

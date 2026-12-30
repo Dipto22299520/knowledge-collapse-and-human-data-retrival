@@ -1,6 +1,7 @@
 # Report: does a Bangla summarizer collapse when it trains on its own summaries?
 
 **Status:** draft, updated 29 December 2026 with 3 seeds of prevention, a human-only control with equal training steps (section 7) and related work (section 12). Sections 1–8 cover the headline study, and section 9 the XL-Sum Bengali replication.
+**Warning, 29 December 2026:** the XL-Sum models have a serious defect that these scores do not show: nearly all their summaries open with the same word (section 9). XL-Sum no longer counts as confirmation of the headline result.
 **Still pending:** the LLM judge with the 50-item human check, and the Step 0 hand check and licence.
 
 Plan: [plan.md](plan.md). Settings: [config.yaml](config.yaml). All numbers: [results/summary.csv](results/summary.csv) and [results/report_numbers.json](results/report_numbers.json). Figures are rebuilt with `python src/report.py`. XL-Sum has its own [plan](xlsum/plan.md), [settings](xlsum/config.yaml) and [results](xlsum/results/summary.csv).
@@ -9,7 +10,7 @@ Plan: [plan.md](plan.md). Settings: [config.yaml](config.yaml). All numbers: [re
 
 ## Decision
 
-**Recommendation: go, with a changed story: collapse through extractive drift.** It was found in the headline study and then confirmed on XL-Sum Bengali, with hypotheses and rules fixed before any model was trained on that data.
+**Recommendation: go, with a changed story: collapse through extractive drift.** It was found in the headline study. XL-Sum Bengali then met the same rule, fixed before any model was trained on that data, **but with faulty starting models (section 9), so it is weak support, not confirmation.** The recommendation rests on headlines.
 
 | G1 → G5, mean of 3 seeds | Headlines | XL-Sum | Rule met on XL-Sum |
 |---|---|---|---|
@@ -26,8 +27,8 @@ The decision table in plan section 9 has no row for "ROUGE-2 drops, rare words f
 
 The two conditions set for "go":
 
-1. **Change the story.** The new story is **extractive drift plus hidden-knowledge loss**, not tail loss. It was found *after* seeing the headline results, so the paper must call the headline study exploratory for it. Extractive drift was then tested as a fixed hypothesis on XL-Sum; hidden-knowledge loss was only a secondary measure there.
-2. **Replicate on XL-Sum Bengali: done.** The Kaggle "summaries" are newspaper headlines (median 7 words), so a dataset with real summaries was needed. Both hypotheses are confirmed there (section 9).
+1. **Change the story.** The new story is **extractive drift plus hidden-knowledge loss**, not tail loss. It was found *after* seeing the headline results, so the paper must call the headline study exploratory for it. Extractive drift was then tested as a fixed hypothesis on XL-Sum, on faulty models (section 9); hidden-knowledge loss was only a secondary measure there.
+2. **Replicate on XL-Sum Bengali: done.** The Kaggle "summaries" are newspaper headlines (median 7 words), so a dataset with real summaries was needed. Both hypotheses met the planned rule there, but the models turned out to be faulty (section 9), so **a sound second dataset or model is still missing.**
 
 ---
 
@@ -250,7 +251,24 @@ With top-p 0.95 sampling for the training summaries (test decoding stays beam 4)
 
 ## 9. Replication on XL-Sum Bengali
 
-**Both hypotheses are confirmed.** [The plan](xlsum/plan.md) fixed the hypotheses and the rule before any model was trained on this data. Each hypothesis needed the predicted sign in all 3 seeds, a mean change of more than 2× the seed spread, and a 95% bootstrap interval that excludes zero in every seed.
+**Both hypotheses met the planned rule, but the models were faulty, so we do not call this a confirmation.** [The plan](xlsum/plan.md) fixed the hypotheses and the rule before any model was trained on this data. Each hypothesis needed the predicted sign in all 3 seeds, a mean change of more than 2× the seed spread, and a 95% bootstrap interval that excludes zero in every seed.
+
+### Warning: the models open almost every summary with the same word
+
+Found on 29 December 2026 by reading outputs, after the replication had been written up. It was measured on starting models retrained on a second machine with the same data and settings (3 seeds, 1,012 test articles).
+
+| | Human summaries | Before the loop (G0) | G5, mixing in 10% human data |
+|---|---|---|---|
+| Summary opens with a form of "বাংলাদেশ" | 23% | 91% | 100% |
+| Mentions "বাংলাদেশ" when the article never does | 5% | about 42% | about 47% |
+
+- **The fault is there before any loop,** in models trained only on human summaries. The loop makes it worse.
+- **The scores missed it.** Gate 1 passed, and ROUGE, LaBSE and distinct-2 gave no clear signal. The one hint was that 36–38% of summaries share their first three words with another.
+- **The replication's own models were not checked directly,** because their outputs are on the other machine. They are probably affected too: their G0 shares openings about as often (36%, against 37% for the retrained ones).
+- **Longer training does not fix it.** With 30 epochs instead of 10 (seed 1, 500 validation articles), 87% still open this way, against 92%, and ROUGE-2 falls from 9.14 to 7.90. The cause is unknown.
+- **The headline models checked so far do not have it:** their most common first word opens at most 1.4% of outputs. These are the human-only models trained for 1,875 steps on 4,000 or 8,000 pairs.
+
+**What remains valid:** the measured changes in copying and ROUGE-2. **What does not:** treating them as what happens to a working summarizer.
 
 ### Setup
 
@@ -273,8 +291,8 @@ The loop, code and metrics are the same as in the headline study. These things d
 
 | Hypothesis, G1 → G5 | Seed 1 | Seed 2 | Seed 3 | Mean | Spread | Verdict |
 |---|---|---|---|---|---|---|
-| **H1:** ROUGE-2 falls | −2.09 [−2.66, −1.54] | −1.39 [−1.93, −0.86] | −1.80 [−2.39, −1.19] | **−1.76** | 0.70 (2.5×) | **confirmed** |
-| **H2:** copied 3-grams rise | +26.0 [24.6, 27.5] | +24.3 [22.7, 25.8] | +23.9 [22.3, 25.6] | **+24.8** | 2.10 (11.8×) | **confirmed** |
+| **H1:** ROUGE-2 falls | −2.09 [−2.66, −1.54] | −1.39 [−1.93, −0.86] | −1.80 [−2.39, −1.19] | **−1.76** | 0.70 (2.5×) | rule met |
+| **H2:** copied 3-grams rise | +26.0 [24.6, 27.5] | +24.3 [22.7, 25.8] | +23.9 [22.3, 25.6] | **+24.8** | 2.10 (11.8×) | rule met |
 
 H2 passes easily. H1 passes the seed-spread condition by a smaller margin (2.5× against the required 2×). All intervals: [xlsum/results/bootstrap.csv](xlsum/results/bootstrap.csv).
 
@@ -298,7 +316,7 @@ These were not part of the planned test, so read them as descriptive.
 
 **Word recall falls in all three groups.** From G1 to G5, rare words lose 2.64 points, medium 2.59 and common 2.08. Every interval excludes zero in every seed. Rare-word loss is therefore visible here, unlike on headlines. But medium words fall by almost the same amount, so this is a general loss, not a loss that starts with rare words.
 
-**Diversity gives a mixed picture.** Distinct-2 rises (79.4 → 82.7) and vocabulary grows (5,228 → 5,811), as copying would predict. But the share of summaries whose first 3 words also open another summary rises from 38% to 49%, against 36% for H_B. On headlines it stayed near 3%.
+**Diversity gives a mixed picture.** Distinct-2 rises (79.4 → 82.7) and vocabulary grows (5,228 → 5,811), as copying would predict. But the share of summaries whose first 3 words also open another summary rises from 38% to 49%, against 36% for H_B. On headlines it stayed near 3%. The warning above shows what is behind this.
 
 **The damage sits mainly in the encoder.**
 
@@ -328,6 +346,7 @@ The encoder swap recovers 59% of the ROUGE-2 loss. The mean decoder gain is smal
 ### Limits
 
 - **The loss is larger than on headlines (22% against 9%), but we cannot say why.** Dataset, summary length, number of epochs, pool size and article truncation all change together.
+- **The models are faulty before the loop** (see the warning above).
 - **Scores are low from the start.** G0 reaches 8.2 ROUGE-2 with 3,250 training pairs.
 - **Two-thirds of the articles are cut at 512 tokens,** so the model often cannot see the whole article.
 
@@ -335,10 +354,10 @@ The encoder swap recovers 59% of the ROUGE-2 loss. The mean decoder gain is smal
 
 ## 10. What this means for the paper
 
-**Claims that stand on this POC (3 seeds, two datasets):**
+**Claims that stand on this POC (3 seeds).** They rest on headlines. XL-Sum numbers come from faulty models (section 9) and only show the same direction:
 
 1. A recursive loop with human inputs and synthetic targets loses ROUGE-2 over 5 rounds: 2.3 points (9%) on headlines and 1.8 points (22%) on XL-Sum. On ROUGE-2, almost all of the loss comes from the loop, not from using model data once.
-2. The damage is **extractive drift**: the loop amplifies the model's own preference for copying from the article. This was exploratory on headlines and **confirmed as a fixed hypothesis on XL-Sum**.
+2. The damage is **extractive drift**: the loop amplifies the model's own preference for copying from the article. This was exploratory on headlines and still needs a sound confirmation: XL-Sum met the fixed rule, but with faulty models.
 3. **Hidden-knowledge loss is large** on both datasets and appears after the very first synthetic round. ROUGE-2 misses it.
 4. The copy bias sits mainly in the encoder on both datasets, and the embeddings carry no damage. The decoder matters on headlines, but not measurably on XL-Sum.
 5. A small amount of human data repairs likelihood fast on both datasets, and copying on XL-Sum. ROUGE-2 recovers only in part. Starting from the collapsed model beats starting fresh on headlines at every size, but on XL-Sum only at 500 pairs.
@@ -347,6 +366,7 @@ The encoder swap recovers 59% of the ROUGE-2 loss. The mean decoder gain is smal
 **Claims to avoid:**
 - "Rare words are lost first": not supported on either dataset. "Rare words are safe" is wrong too: rare-word recall falls on XL-Sum, along with the other groups.
 - "Collapse reduces diversity": distinct-2 and vocabulary do not fall on either dataset. "There is no diversity loss at all" is also too strong: on XL-Sum more summaries share the same opening words.
+- "Confirmed on a second dataset": the XL-Sum models were faulty before the loop (section 9).
 - "Collapse is worse for real summaries than for headlines": too much differs between the two datasets.
 - Anything from sampling stated as a result rather than a direction: one seed only.
 - "Mixing beats human data alone" or the reverse, on ROUGE-2: the direction flips between 4,000 and 8,000 pairs, and neither gap passes the seed-spread condition.
@@ -357,6 +377,7 @@ The encoder swap recovers 59% of the ROUGE-2 loss. The mean decoder gain is smal
 **Threats:**
 - **One language, one model:** both datasets are Bangla news, and both use BanglaT5-small.
 - **Small model:** 60M parameters.
+- **No sound second dataset:** the XL-Sum models open nearly every summary with the same word.
 - **The new story was found after seeing the headline data.** XL-Sum tested the copying and ROUGE-2 parts as fixed hypotheses; the encoder, repair and likelihood findings are still descriptive.
 - **ROUGE-2 is a weak measure in both studies:** coarse on 7-word headlines, and low from the start on XL-Sum.
 - **No LLM or human judgment yet.**
@@ -423,3 +444,35 @@ Hardware: the remote server's GPU, not the RTX 4080 Super named in the plan. Tim
 | G0, 20K (mean of 3 seeds) | 42.20 | 25.24 | 40.53 | 34.05 | 67.38 | 80.52 |
 
 Lead-1 scores high on rare-word recall only because it is twice as long (17 words) and copied from the article.
+
+---
+
+## 13. Can the copying be fixed? (ruler experiment, headlines seed 3 still running)
+
+**Not with what we tried so far.** Method, rules and limits: [xlsum/fix_plan.md](xlsum/fix_plan.md) and [fix_plan.md](fix_plan.md). Success needs less copying than usual mixing **and** no loss of ROUGE-2.
+
+**XL-Sum (faulty models, see section 9), round 5, mean of 3 seeds:**
+
+| Arm | Copied 3-grams | ROUGE-2 | LaBSE | Planned test |
+|---|---|---|---|---|
+| Before the loop | 32.8% | 8.16 | 61.7 | — |
+| `mix`: usual mixing, 10% human | 74.0% | 6.15 | 56.5 | baseline |
+| `both`: ruler + encoder protection (**planned main method**) | 13.9% | 4.43 | 54.7 | **fail** |
+| `encoder` | 17.0% | 4.07 | 51.4 | fail |
+| `ruler` | 25.7% | 6.52 | 58.8 | pass |
+| `pick` | 63.3% | 6.51 | 57.7 | pass |
+| `sample` | 60.9% | 6.11 | 57.2 | fail (ROUGE-2) |
+
+**Headlines, with `ruler` named as the main method beforehand, round 5, two seeds:**
+
+| `ruler` − `mix` | Seed 1 | Seed 2 |
+|---|---|---|
+| Copied 3-grams | −20.4 [−21.5, −19.2] | −23.5 [−24.7, −22.3] |
+| ROUGE-2 | **−1.24 [−2.04, −0.51]** | −0.71 [−1.45, 0.07] |
+| ROUGE-L | −0.23 [−0.95, 0.50] | +0.20 [−0.50, 0.95] |
+| LaBSE | +0.26 [−0.39, 0.83] | +0.44 [−0.14, 1.03] |
+
+- **The ruler fails on headlines.** Seed 1 alone breaks the ROUGE-2 condition.
+- **It does stop the copying:** 38.5% on average, below the 45.9% before the loop.
+- **Quality falls anyway.** Against the starting model, the ruler loses 3.04 and 2.73 ROUGE-2 points, and `mix` loses 1.81 and 2.02. This suggests that copying is a symptom and not the cause of the loss. It is a lead found after seeing the results, not a tested claim.
+

@@ -336,3 +336,113 @@ score cure_s2_orig_n4000_steps1875,2026-12-29 00:51:26,10.6,{}
 train runs/cure/s3_orig_n4000_steps1875,2026-12-29 00:51:37,424.5,{}
 generate outputs\cure\cure_s3_orig_n4000_steps1875_test.jsonl,2026-12-29 00:58:42,31.3,"{""n"": 2000, ""decode"": ""beam""}"
 score cure_s3_orig_n4000_steps1875,2026-12-29 00:59:14,11.1,{}
+train runs/fix_base/seed1,2026-12-29 21:09:00,302.6,{}
+generate outputs\fix_base\fix_base_s1_test.jsonl,2026-12-29 21:14:04,31.1,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_base_s1,2026-12-29 21:14:36,10.5,{}
+generate outputs\fix_base\seed1_G0_on_B.jsonl,2026-12-29 21:14:47,248.1,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed1/G1,2026-12-29 21:18:55,513.9,{}
+generate outputs\fix_mix\seed1\G1_test.jsonl,2026-12-29 21:27:30,32.6,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s1_G1,2026-12-29 21:28:03,9.3,{}
+generate outputs\fix_mix\seed1\G1_on_A.jsonl,2026-12-29 21:28:13,267.5,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed1/G2,2026-12-29 21:32:41,683.9,{}
+generate outputs\fix_mix\seed1\G2_test.jsonl,2026-12-29 21:44:05,32.7,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s1_G2,2026-12-29 21:44:39,9.3,{}
+generate outputs\fix_mix\seed1\G2_on_B.jsonl,2026-12-29 21:44:49,268.9,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed1/G3,2026-12-29 21:49:18,804.3,{}
+generate outputs\fix_mix\seed1\G3_test.jsonl,2026-12-29 22:02:43,33.0,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s1_G3,2026-12-29 22:03:17,9.3,{}
+generate outputs\fix_mix\seed1\G3_on_A.jsonl,2026-12-29 22:03:26,270.6,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed1/G4,2026-12-29 22:07:57,837.2,{}
+generate outputs\fix_mix\seed1\G4_test.jsonl,2026-12-29 22:21:55,33.1,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s1_G4,2026-12-29 22:22:29,9.3,{}
+generate outputs\fix_mix\seed1\G4_on_B.jsonl,2026-12-29 22:22:38,272.2,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed1/G5,2026-12-29 22:27:11,682.2,{}
+generate outputs\fix_mix\seed1\G5_test.jsonl,2026-12-29 22:38:34,33.3,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s1_G5,2026-12-29 22:39:08,9.3,{}
+candidates outputs/fix_base/seed1_G0_on_B_cand16.jsonl,2026-12-29 22:39:18,528.5,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed1/G1,2026-12-29 22:48:15,289.2,{}
+generate outputs\fix_ruler\seed1\G1_test.jsonl,2026-12-29 22:53:05,37.1,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s1_G1,2026-12-29 22:53:43,9.2,{}
+candidates outputs/fix_ruler/seed1/G1_on_A_cand16.jsonl,2026-12-29 22:53:52,1820.8,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed1/G2,2026-12-29 23:24:22,298.5,{}
+generate outputs\fix_ruler\seed1\G2_test.jsonl,2026-12-29 23:29:22,40.4,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s1_G2,2026-12-29 23:30:03,30.8,{}
+candidates outputs/fix_ruler/seed1/G2_on_B_cand16.jsonl,2026-12-29 23:30:34,500.8,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed1/G3,2026-12-29 23:39:04,293.7,{}
+generate outputs\fix_ruler\seed1\G3_test.jsonl,2026-12-29 23:43:59,38.3,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s1_G3,2026-12-29 23:44:38,29.5,{}
+candidates outputs/fix_ruler/seed1/G3_on_A_cand16.jsonl,2026-12-29 23:45:08,504.1,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed1/G4,2026-12-29 23:53:41,289.6,{}
+generate outputs\fix_ruler\seed1\G4_test.jsonl,2026-12-29 23:58:32,36.5,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s1_G4,2026-12-29 23:59:09,25.7,{}
+candidates outputs/fix_ruler/seed1/G4_on_B_cand16.jsonl,2026-12-29 23:59:35,511.0,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed1/G5,2026-12-30 00:08:16,311.4,{}
+generate outputs\fix_ruler\seed1\G5_test.jsonl,2026-12-30 00:13:28,57.3,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s1_G5,2026-12-30 00:14:26,34.1,{}
+train runs/fix_human/seed1,2026-12-30 00:15:01,3234.9,{}
+generate outputs\fix_human\fix_human_s1_test.jsonl,2026-12-30 01:08:57,54.2,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_human_s1,2026-12-30 01:09:52,34.1,{}
+train runs/fix_base/seed2,2026-12-30 01:10:26,4046.5,{}
+generate outputs\fix_base\fix_base_s2_test.jsonl,2026-12-30 02:17:53,50.5,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_base_s2,2026-12-30 02:18:45,32.2,{}
+generate outputs\fix_base\seed2_G0_on_B.jsonl,2026-12-30 02:19:17,394.1,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed2/G1,2026-12-30 02:25:51,3286.2,{}
+generate outputs\fix_mix\seed2\G1_test.jsonl,2026-12-30 03:20:38,50.9,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s2_G1,2026-12-30 03:21:30,31.9,{}
+generate outputs\fix_mix\seed2\G1_on_A.jsonl,2026-12-30 03:22:02,398.0,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed2/G2,2026-12-30 03:28:40,3284.9,{}
+generate outputs\fix_mix\seed2\G2_test.jsonl,2026-12-30 04:23:26,51.1,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s2_G2,2026-12-30 04:24:18,32.2,{}
+generate outputs\fix_mix\seed2\G2_on_B.jsonl,2026-12-30 04:24:50,400.1,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed2/G3,2026-12-30 04:31:31,2656.8,{}
+generate outputs\fix_mix\seed2\G3_test.jsonl,2026-12-30 05:15:48,51.5,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s2_G3,2026-12-30 05:16:41,32.2,{}
+generate outputs\fix_mix\seed2\G3_on_A.jsonl,2026-12-30 05:17:13,401.1,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed2/G4,2026-12-30 05:23:54,3321.6,{}
+generate outputs\fix_mix\seed2\G4_test.jsonl,2026-12-30 06:19:17,51.5,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s2_G4,2026-12-30 06:20:09,32.0,{}
+generate outputs\fix_mix\seed2\G4_on_B.jsonl,2026-12-30 06:20:41,404.2,"{""n"": 20000, ""decode"": ""beam""}"
+train runs/fix_mix/seed2/G5,2026-12-30 06:27:26,3013.3,{}
+generate outputs\fix_mix\seed2\G5_test.jsonl,2026-12-30 07:17:40,51.6,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_mix_s2_G5,2026-12-30 07:18:32,32.0,{}
+candidates outputs/fix_base/seed2_G0_on_B_cand16.jsonl,2026-12-30 07:19:05,2565.2,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed2/G1,2026-12-30 08:01:59,283.5,{}
+generate outputs\fix_ruler\seed2\G1_test.jsonl,2026-12-30 08:06:43,34.9,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s2_G1,2026-12-30 08:07:19,24.3,{}
+candidates outputs/fix_ruler/seed2/G1_on_A_cand16.jsonl,2026-12-30 08:07:44,479.4,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed2/G2,2026-12-30 08:15:52,283.7,{}
+generate outputs\fix_ruler\seed2\G2_test.jsonl,2026-12-30 08:20:37,35.2,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s2_G2,2026-12-30 08:21:12,24.6,{}
+candidates outputs/fix_ruler/seed2/G2_on_B_cand16.jsonl,2026-12-30 08:21:37,480.6,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed2/G3,2026-12-30 08:29:47,293.5,{}
+generate outputs\fix_ruler\seed2\G3_test.jsonl,2026-12-30 08:34:41,36.0,"{""n"": 2000, ""decode"": ""beam""}"
+train runs/fix_base/seed1,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed1/G1,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed1/G2,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed1/G3,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed1/G4,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed1/G5,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed1/G1,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed1/G2,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed1/G3,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed1/G4,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed1/G5,2026-12-30 08:35:59,0.0,{}
+train runs/fix_human/seed1,2026-12-30 08:35:59,0.0,{}
+train runs/fix_base/seed2,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed2/G1,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed2/G2,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed2/G3,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed2/G4,2026-12-30 08:35:59,0.0,{}
+train runs/fix_mix/seed2/G5,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed2/G1,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed2/G2,2026-12-30 08:35:59,0.0,{}
+train runs/fix_ruler/seed2/G3,2026-12-30 08:35:59,0.0,{}
+score fix_ruler_s2_G3,2026-12-30 08:36:00,21.6,{}
+candidates outputs/fix_ruler/seed2/G3_on_A_cand16.jsonl,2026-12-30 08:36:22,482.5,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed2/G4,2026-12-30 08:44:33,283.9,{}
+generate outputs\fix_ruler\seed2\G4_test.jsonl,2026-12-30 08:49:18,32.7,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s2_G4,2026-12-30 08:49:52,17.1,{}
+candidates outputs/fix_ruler/seed2/G4_on_B_cand16.jsonl,2026-12-30 08:50:09,488.7,"{""n"": 20000, ""k"": 16}"
+train runs/fix_ruler/seed2/G5,2026-12-30 08:58:27,300.8,{}
+generate outputs\fix_ruler\seed2\G5_test.jsonl,2026-12-30 09:03:28,81.8,"{""n"": 2000, ""decode"": ""beam""}"
+score fix_ruler_s2_G5,2026-12-30 09:04:51,178.2,{}

@@ -21,3 +21,8 @@ __pycache__/
 .venv/
 *.tmp
 .claude/
+
+# rating sheets contain full news articles; the key must stay hidden from the readers
+human_eval/*.xlsx
+human_eval/key.csv
+human_eval/PREVIEW_do_not_send/
