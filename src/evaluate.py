@@ -33,6 +33,7 @@ def gen_to_file(model_dir, pool: str, out: str, decode="beam", desc=None, live_m
     have = {r["id"] for r in read_jsonl(out)} if out.exists() else set()
     todo = [i for i in ids if i not in have]
     if todo:
+        torch.cuda.empty_cache()  # training leaves cached memory; generation would spill into slow shared memory
         m = model or load_model(model_dir)
         live = None
         if live_metrics:
@@ -104,6 +105,7 @@ def score_run(run: str, seed, rnd, outputs: str, model_dir=None, semantic=True, 
     golds = df.loc[ids, "summary"].tolist()
     arts = df.loc[ids, "text"].tolist()
     cats = df.loc[ids, "category"].tolist()
+    torch.cuda.empty_cache()
     with timed(f"score {run}"):
         rows = [score_one(pr, g, a) for pr, g, a in tqdm(zip(preds, golds, arts), total=len(ids), desc=f"score {run}", dynamic_ncols=True)]
         if semantic:

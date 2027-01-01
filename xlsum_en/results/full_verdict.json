@@ -1,0 +1,8 @@
+{
+  "F1 ROUGE-2 no worse than last": true,
+  "F2 invents less than last": true,
+  "F3 copies less than mixing": true,
+  "F4 ROUGE-2 better than the small checked set": true,
+  "F5 the independent judge agrees": false,
+  "checking is free at equal size": true
+}

@@ -1,66 +1,63 @@
-# Knowledge collapse in a Bangla summarizer
+# Copying creep: what happens when a summarizer learns from its own output
 
-What happens when a summarizer is trained on its own summaries, round after round? Does mixing in human data stop the damage?
+A summarizer is trained on human summaries (G0). It writes summaries for new articles, a fresh model trains on those, and so on for five rounds (G1 to G5). The articles are always written by people; only the summaries are recycled. What changes, and how should a little human data be used to stop it?
 
-## Status, 30 December 2026
+## Status, 1 January 2027
 
-### Setup in short
+Two studies, 3 seeds each, 20,000 training pairs per round:
 
-A model is trained on human summaries (G0). It writes summaries for new articles, and the next model trains on those, for five rounds (G1 to G5). Articles are always human-written; only the summaries become synthetic. Every round starts again from the original pretrained model. Main setup: BanglaT5-small (60M parameters), Bangla news headlines, 20,000 training pairs per round, 2,000 test articles, 3 seeds.
+| Study | Model | Data |
+|---|---|---|
+| Bangla | BanglaT5-small (60M) | news headlines, about 8 words |
+| English | BART-base (139M) | XL-Sum, one-sentence summaries, about 21 words |
 
-### What we found on headlines
+### What we found
 
-Round 5, mean of 3 seeds:
+Round 5, mean of 3 seeds, 5,000 test articles that no model was trained on. "Human" means 2,000 human summaries per round, the same ones in both columns. The Bangla chain with no human data was scored on a different test set of 2,000 articles, where it copied 45.7% before the loop and 59.6% after it.
 
-| | Before the loop (G0) | No human data | 10% human per round | 20% human per round |
-|---|---|---|---|---|
-| ROUGE-2 | 25.24 | 22.65 | 23.18 | 23.40 |
-| Summary 3-grams copied from the article (humans: 24%) | 45.7% | 59.6% | 61.1% | 60.8% |
-| Loss on human headlines (nats per token, lower is better) | 1.80 | 4.04 | 2.88 | 2.52 |
+| | | Before the loop | No human data | 10% human, mixed in | 10% human, given last | People |
+|---|---|---|---|---|---|---|
+| **Copied 3-word phrases** | Bangla | 45.5% | see above | 61.1% | **44.3%** | 24% |
+| | English | 16.8% | 30.5% | 34.1% | **14.0%** | 6% |
+| **ROUGE-2** | Bangla | 26.0 | see above | 23.5 | **24.4** | |
+| | English | 14.3 | 10.9 | 10.8 | **11.8** | |
+| **Summaries with a number that is not in the article** | Bangla | 4.4% | | 3.3% | 4.5% | 6% |
+| | English | 5.9% | 3.9% | 2.7% | **12.2%** | 18% |
 
-1. **The loop damages the model.** ROUGE-2 falls from G1 to G5 in every seed, and the model copies more each round.
-2. **Human data repairs one kind of damage and not another.** It protects likelihood well and ROUGE-2 only a little (not a firm result), and it does not reduce copying at all.
-3. **The copying drift sits mostly in the encoder** (part swaps between rounds; descriptive).
+1. **Copying creep.** Copying grows in every round, in both languages. Distinct-2, a common diversity score, does not fall and gives no warning.
+2. **Mixing in human data does not slow the copying.** Giving it more weight in the loss does not help either.
+3. **Giving the same human data last stops the copying** and keeps more ROUGE-2. Both tests were fixed in advance ([last_plan.md](last_plan.md), [xlsum_en/plan.md](xlsum_en/plan.md)). The recipe is not ours: it was used for self-training by [He et al. (2020)](https://arxiv.org/abs/1909.13788). New here is the test in a repeated loop.
+4. **It has a price in English.** The model starts to invent numbers, uses stock phrases and sometimes gets stuck repeating itself. In Bangla this does not happen. This was seen by reading outputs, not planned.
+5. **The invention comes from the human data, and a check removes most of what it can see.** Human XL-Sum summaries often contain facts that are not in the article. We used only those whose numbers and names are in the article. Both steps had rules fixed in advance. Such filtering is known from ordinary training ([Nan et al. 2021](https://arxiv.org/abs/2102.09130)); new is its use inside the loop.
+   - **Dropping what fails** ([rules](xlsum_en/checked_plan.md)): fewer than half are left. Summaries with a new number (in digits) fall from 12.2% to 2.7%. An equally small random set does not help in round 1 (8.2% against 3.2%). But ROUGE-2 is 11.2 instead of 11.8, so the test for "no loss" fails.
+   - **Replacing what fails until 2,000 have passed** ([rules](xlsum_en/full_plan.md)): ROUGE-2 is back at 11.8, copying is 15.2%, new numbers 2.4%. So checking costs no ROUGE-2 when the set stays as large. The cost is elsewhere: about 4,200 to 4,400 human summaries are screened per round.
+   - **What the check misses, the model still learns.** The check reads digits and names. Invented numbers written as words ("dozens") stay as common as without it (6.9% against 7.0%). Digits and words together fall from 18.1% to 9.2%; before the loop it was 9.8%. This count was not planned.
+   - **An independent entailment model** scores the larger checked set higher in every seed (64.6 against 59.6 on average), but the seeds differ too much, so that planned test fails. Before the loop it was 75.8.
 
-### Can the copying be stopped? The "ruler"
+### What failed
 
-Same 10% human data, used differently: sample 16 candidate summaries per article, then keep one whose copying matches the human summaries, preferring the candidate that agrees most with the others. The rules were fixed first in [fix_plan.md](fix_plan.md). **Success needs less copying and no loss of ROUGE-2.**
-
-Headlines, round 5, mean of seeds 1 and 2 (seed 3 is still running):
-
-| | Copied 3-grams | ROUGE-2 | ROUGE-L | LaBSE |
-|---|---|---|---|---|
-| Before the loop | 45.9% | 25.25 | 40.51 | 67.5 |
-| Usual mixing, 10% human | 60.5% | **23.34** | 38.08 | 65.3 |
-| Ruler, 10% human | **38.5%** | 22.37 | 38.07 | 65.7 |
-
-- **The ruler has failed its planned test.** Its ROUGE-2 is below usual mixing by 1.24 in seed 1 (95% interval −2.04 to −0.51) and 0.71 in seed 2 (−1.45 to 0.07). One seed clearly below is a fail, whatever seed 3 shows.
-- **What it suggests:** with copying held below its starting level, quality scores still fall about as much. Copying may be a symptom of the collapse and not its cause. We noticed this after seeing the results, so it is a lead, not a tested claim.
-
-### What went wrong
-
-- **XL-Sum Bengali is not a sound second dataset here.** The loop met our fixed rule on it, but the models were faulty before the loop: about 91% of their summaries open with a form of "বাংলাদেশ", against 23% for humans. Training three times longer did not fix it, and the cause is unknown. The scores did not show it; reading outputs did. Details: [report.md, section 9](report.md).
-- **Our first planned fix failed on XL-Sum.** It combined the ruler with letting only human examples update the encoder. The ruler alone passed there, which is why it was retested on headlines. Plan: [xlsum/fix_plan.md](xlsum/fix_plan.md).
+- **The ruler** (pick synthetic summaries whose copying matches human ones): copying falls to 38.7%, but ROUGE-2 is lower than with mixing in all 3 seeds ([fix_plan.md](fix_plan.md)).
+- **A learned judge** that picks the most human-like candidate: gains 0.1 to 0.4 ROUGE-2 points where 1.0 was required ([judge_plan.md](judge_plan.md)).
+- **Counting human examples 3 or 9 times, and a contrast term** ([boost_plan.md](boost_plan.md)).
+- **XL-Sum Bengali as a second dataset:** the models were faulty before the loop. About 91% of their summaries open with a form of "বাংলাদেশ", against 23% for humans. Details: [report.md, section 9](report.md).
 
 ### Known weaknesses
 
-- One small model and one sound dataset, both Bangla.
-- Closest prior work: [Guo et al. (2024)](https://arxiv.org/abs/2311.09807) ran a similar loop on English summarization, measured diversity, and found that 10% human data helped little.
-- ROUGE is coarse on headlines of about 7 words. There are no human ratings yet.
-
-### In progress
-
-| Step | State |
-|---|---|
-| Ruler on headlines, seed 3 | running |
-| Blind rating by two Bangla readers, 80 articles ([rules](human_eval/plan.md)) | sheets built, not yet rated |
-| The loop on sarvam-1, 2.5B parameters, decoder-only, 1 seed ([rules](xlsum/big_plan.md)) | code tested on a tiny model, not yet run |
+- Small models, and no human ratings yet (two Bangla readers, [rules](human_eval/plan.md)).
+- Language, dataset, summary length and model all change between the two studies, so the human data may not be the only reason why only the English model starts to invent. The check was tested in English only, it reads digits and names only, and its random control covers one round.
+- Closest prior work: [Guo et al. (2024)](https://arxiv.org/abs/2311.09807) ran a similar loop, including English news summarization, and measured diversity. They tested mixing in human data on story writing only, and did not report copying or ROUGE.
 
 ### Where to look
 
 | | |
 |---|---|
-| Full report, with intervals and related work | [report.md](report.md) |
+| Full report of the first study (Bangla), with intervals | [report.md](report.md) |
+| Human data last | [src/last.py](src/last.py), [results/last_rounds.csv](results/last_rounds.csv) |
+| English study | [src/english.py](src/english.py), [xlsum_en/results/](xlsum_en/results) |
+| Human data last, checked first | [src/checked.py](src/checked.py), [xlsum_en/results/checked_verdict.json](xlsum_en/results/checked_verdict.json), [xlsum_en/results/full_verdict.json](xlsum_en/results/full_verdict.json) |
+| LLM judges (rules fixed, not run yet) | [llm_judge/plan.md](llm_judge/plan.md), [src/llm_judge.py](src/llm_judge.py) |
+| BERTScore | [src/bertscores.py](src/bertscores.py), [results/bertscore.csv](results/bertscore.csv) |
+| Invented numbers, stock phrases, diversity | [src/side_effects.py](src/side_effects.py), [results/side_effects.csv](results/side_effects.csv) |
 | Original design | [plan.md](plan.md) |
 | The ruler and the other fixes | [src/fix.py](src/fix.py), analysis in [src/fix_report.py](src/fix_report.py) |
 | Bigger model | [src/big.py](src/big.py) |
@@ -138,6 +135,28 @@ Findings so far: [report.md](report.md).
 
 To log everything to a file as well as the screen: `python src/run.py chain --seed 1 2>&1 | tee -a logs/seed1.log`
 (make `logs/` first). tqdm bars redraw in place on a terminal; in a log file they appear as lines.
+
+## Human data last, and the English study
+
+```bash
+python src/last.py --seeds 1 2 3 && python src/last.py report        # Bangla, 5 rounds
+python src/english.py prepare                                        # English: draw and check the articles
+python src/english.py run --seeds 1 2 3 && python src/english.py report
+python src/english.py run --checked && python src/checked.py judge && python src/checked.py report
+python src/english.py run --full && python src/checked.py judge full && python src/checked.py report full
+python src/side_effects.py
+python src/bertscores.py
+```
+
+LLM judges, through OpenRouter. Put the key into `openrouter_key.txt` (ignored by git, never commit it):
+
+```bash
+python src/llm_judge.py cost      # sends nothing
+python src/llm_judge.py check     # texts with known answers
+python src/llm_judge.py run && python src/llm_judge.py report
+```
+
+Not in git, because they hold article text or are large: `data/clean.parquet`, `outputs/`, `xlsum_en/data/`, `xlsum_en/summaries/`, `human_eval/key.csv`. The judges, `bertscores.py` and `side_effects.py` need them.
 
 ## Ruler experiment
 

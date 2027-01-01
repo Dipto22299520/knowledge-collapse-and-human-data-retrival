@@ -98,6 +98,7 @@ def candidates(model_dir, pool, out, seed, rnd, temps=TEMPS, k=K, bs=32):
         return out
     ids = load_split(pool)
     have = {r["id"] for r in read_jsonl(out)} if out.exists() else set()
+    torch.cuda.empty_cache()  # training leaves cached memory; generation would spill into slow shared memory
     tok, model = tokenizer(), load_model(model_dir).eval()
     enc = dict(zip(ids, article_ids(ids)))
     order = sorted(ids, key=lambda i: (-len(enc[i]), i))

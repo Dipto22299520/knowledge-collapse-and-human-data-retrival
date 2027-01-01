@@ -9,6 +9,11 @@ xlsum/data/tok/
 xlsum/data/handcheck_50.csv
 xlsum/results/per_article/
 xlsum/results/per_article.csv
+xlsum_en/data/
+xlsum_en/smoke/
+xlsum_en/summaries/
+xlsum_en/scores/*.csv
+xlsum_en/judge/
 # models and generated text: too big for git, back up separately (plan section 11)
 runs/
 outputs/
@@ -26,3 +31,9 @@ __pycache__/
 human_eval/*.xlsx
 human_eval/key.csv
 human_eval/PREVIEW_do_not_send/
+results/judge/seed*.csv
+
+# the API key for the LLM judges must never be committed
+openrouter_key.txt
+.env
+llm_judge/raw/

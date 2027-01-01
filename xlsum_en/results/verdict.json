@@ -1,0 +1,10 @@
+{
+  "H1 copying grows with no human data": true,
+  "H2 ROUGE-2 falls with no human data": true,
+  "H3 copying grows although 10% human is mixed in": true,
+  "H4 human last: copying lower than mixing": true,
+  "H4 human last: ROUGE-2 no worse than mixing": true,
+  "H4 human last: ROUGE-2 better than mixing": true,
+  "human last may be said to stop the copying": true,
+  "order matters in round 1 (last copies less than first)": true
+}

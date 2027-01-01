@@ -53,3 +53,4 @@ The choice rule, the ruler, the sampling and every constant are **exactly** thos
 ## Changes
 
 - **30 December 2026, during seed 2:** the run was stopped and resumed once, after adding a line that frees cached GPU memory before each training. Training had been running up to 10 times slower. No setting changed.
+- **30 December 2026, during seed 3:** stopped and resumed a second time, for the same reason. Cached memory is now also freed before generation and scoring. No setting changed.

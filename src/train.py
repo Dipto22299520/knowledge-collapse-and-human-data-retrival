@@ -80,6 +80,45 @@ def protected_loss(model, x, a, y, is_human):
     return model(encoder_outputs=(h,), attention_mask=a, labels=y).loss
 
 
+def weighted_loss(logits, y, w):
+    """Token cross-entropy where each example counts w times. With all w = 1 this is the usual loss."""
+    nll = torch.nn.functional.cross_entropy(logits.float().transpose(1, 2), y, reduction="none", ignore_index=-100)
+    return (nll.sum(1) * w).sum() / ((y != -100).sum(1) * w).sum()
+
+
+def seq_logp(logits, y):
+    """Log-probability of each whole target."""
+    nll = torch.nn.functional.cross_entropy(logits.float().transpose(1, 2), y, reduction="none", ignore_index=-100)
+    return -nll.sum(1)
+
+
+def preference_term(gap, ref_gap, beta, keep):
+    """DPO/SPIN: raise log p(human) - log p(model's own) above its value before this stage. keep: pairs that differ."""
+    t = -torch.nn.functional.logsigmoid(beta * (gap - ref_gap)) * keep
+    return t.sum() / keep.sum().clamp(min=1)
+
+
+def pair_logits(model, x, a, y, yneg):
+    """Logits for the human and for the model-written headline of the same articles; the article is read once."""
+    h = model.get_encoder()(input_ids=x, attention_mask=a).last_hidden_state
+    return tuple(model(encoder_outputs=(h,), attention_mask=a, labels=t).logits for t in (y, yneg))
+
+
+@torch.no_grad()
+def reference_gaps(model, src, tgt, neg, pad, bs=64):
+    """log p(human) - log p(model's own) for every pair, before the contrast stage changes the model."""
+    model.eval()
+    out = []
+    for s in range(0, len(src), bs):
+        x, a, y = collate(src[s : s + bs], tgt[s : s + bs], pad)
+        yn = collate(src[s : s + bs], neg[s : s + bs], pad)[2]
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            lh, lm = pair_logits(model, x.cuda(), a.cuda(), y.cuda(), yn.cuda())
+        out.append(seq_logp(lh, y.cuda()) - seq_logp(lm, yn.cuda()))
+    model.train()
+    return torch.cat(out)
+
+
 def validate(model, val_ids, golds, sem, step, desc):
     live = LiveScorer(golds, sem)
     generate(model, val_ids, desc=desc, live=live)
@@ -88,8 +127,11 @@ def validate(model, val_ids, golds, sem, step, desc):
 
 
 def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=None, human_frac=0.0,
-          val_size=None, eval_every=None, no_semantic=False, human_encoder=False, human_only=False):
-    """human_encoder: only human examples update the encoder. human_only: train on the human share alone."""
+          val_size=None, eval_every=None, no_semantic=False, human_encoder=False, human_only=False,
+          synthetic_only=False, human_weight=1.0, contrast_beta=None):
+    """human_encoder: only human examples update the encoder. human_only: train on the human share alone.
+    synthetic_only: leave the human share out. human_weight: how often a human example counts in the loss.
+    contrast_beta: with human_only, also prefer the human summary to the one in `summaries` (boost_plan.md)."""
     run_dir = p(run_dir)
     if is_done(run_dir):
         print(f"{run_dir} already DONE, skipping"); return run_dir
@@ -107,20 +149,32 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
     assert_no_test_leak(ids)
     mix_seed = seed * 1000 + 7
     picks = human_picks(len(ids), human_frac, mix_seed)
-    if (human_encoder or human_only) and not picks:
-        raise SystemExit("human_encoder / human_only need human_frac > 0")
+    if (human_encoder or human_only or synthetic_only or human_weight != 1.0) and not picks:
+        raise SystemExit("human_encoder / human_only / synthetic_only / human_weight need human_frac > 0")
+    if contrast_beta is not None and (not human_only or summaries == "human"):
+        raise SystemExit("contrast_beta needs human_only and a file of model summaries")
+    if human_weight != 1.0 and human_encoder:
+        raise SystemExit("human_weight and human_encoder are not combined")
     if human_only:
         ids = [ids[j] for j in picks]
         targets = load_targets(ids, "human")
+        is_human = np.ones(len(ids), dtype=bool)
     else:
         targets = load_targets(ids, summaries, human_frac, mix_seed=mix_seed)
-    is_human = np.zeros(len(ids), dtype=bool)
-    is_human[picks if summaries != "human" else slice(None)] = True
+        is_human = np.zeros(len(ids), dtype=bool)
+        is_human[picks if summaries != "human" else slice(None)] = True
+        if synthetic_only:
+            ids, is_human = [i for i, h in zip(ids, is_human) if not h], np.zeros(len(ids) - len(picks), dtype=bool)
     tok = tokenizer()
     mtl = max_target_len()
     src = article_ids(ids)
     tgt = tok([targets[i] for i in ids], max_length=mtl, truncation=True).input_ids
     n_empty = sum(1 for i in ids if not targets[i].strip())
+    neg = None
+    if contrast_beta is not None:
+        own = load_targets(ids, summaries)
+        neg = tok([own[i] for i in ids], max_length=mtl, truncation=True).input_ids
+        differs = torch.tensor([float(u != v) for u, v in zip(tgt, neg)]).cuda()
 
     bs, ga = T["batch_size"], T["grad_accum"]
     steps_per_epoch = math.ceil(len(ids) / (bs * ga))
@@ -168,6 +222,10 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
         (ck / "state.tmp").replace(ck / "state.pt")
 
     pad = tok.pad_token_id
+    if neg is not None:
+        if step:
+            raise RuntimeError("the contrast stage cannot resume in the middle: its reference is the starting model")
+        ref_gap = reference_gaps(model, src, tgt, neg, pad)
     t0 = time.time()
     model.train()
     bar = tqdm(total=total, initial=step, desc=f"train {run_dir.relative_to(p())}", dynamic_ncols=True)
@@ -183,6 +241,16 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
                 if human_encoder:
                     loss = protected_loss(model, x.cuda(), a.cuda(), y.cuda(),
                                           torch.from_numpy(is_human[idx]).cuda()) / ga
+                elif neg is not None:
+                    yn = collate([src[i] for i in idx], [neg[i] for i in idx], pad)[2].cuda()
+                    yh = y.cuda()
+                    lh, lm = pair_logits(model, x.cuda(), a.cuda(), yh, yn)
+                    pref = preference_term(seq_logp(lh, yh) - seq_logp(lm, yn), ref_gap[idx], contrast_beta, differs[idx])
+                    loss = (weighted_loss(lh, yh, torch.ones(len(idx)).cuda()) + pref) / ga
+                elif human_weight != 1.0:
+                    w = torch.where(torch.from_numpy(is_human[idx]), human_weight, 1.0).cuda()
+                    yy = y.cuda()
+                    loss = weighted_loss(model(input_ids=x.cuda(), attention_mask=a.cuda(), labels=yy).logits, yy, w) / ga
                 else:
                     loss = model(input_ids=x.cuda(), attention_mask=a.cuda(), labels=y.cuda()).loss / ga
             if not torch.isfinite(loss):
@@ -215,7 +283,8 @@ def train(run_dir, pool, summaries, seed, init=None, max_examples=None, steps=No
     tok.save_pretrained(run_dir / "last")
     info = {"pool": pool, "summaries": summaries, "seed": seed, "init": init or cfg["model_name"],
             "n_examples": len(ids), "empty_targets": n_empty, "human_frac": human_frac, "steps": total,
-            "human_encoder": human_encoder, "human_only": human_only,
+            "human_encoder": human_encoder, "human_only": human_only, "synthetic_only": synthetic_only,
+            "human_weight": human_weight, "contrast_beta": contrast_beta,
             "final_train_loss_ema": run_loss, "best_val_rouge2": best, "seconds_this_session": time.time() - t0}
     (run_dir / "val_history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
     (run_dir / "train_log.json").write_text(json.dumps(info, indent=2), encoding="utf-8")

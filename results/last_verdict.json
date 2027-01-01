@@ -1,0 +1,7 @@
+{
+  "lower": true,
+  "no_worse": true,
+  "better": true,
+  "rise": -1.2450807975410925,
+  "reading": "Lowers the copying and keeps more ROUGE-2 than mixing over five rounds."
+}

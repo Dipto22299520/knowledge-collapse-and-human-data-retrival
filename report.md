@@ -1,5 +1,6 @@
 # Report: does a Bangla summarizer collapse when it trains on its own summaries?
 
+**Update, 1 January 2027:** this report covers the first study only. Since then, giving human data last has stopped the copying over five rounds, and the main findings were confirmed in English. See the [README](README.md) for both. The phrase "hidden-knowledge loss" below was too strong: in Bangla, most of the ROUGE-2 drop comes from longer headlines ([length_plan.md](length_plan.md)).
 **Status:** draft, updated 29 December 2026 with 3 seeds of prevention, a human-only control with equal training steps (section 7) and related work (section 12). Sections 1–8 cover the headline study, and section 9 the XL-Sum Bengali replication.
 **Warning, 29 December 2026:** the XL-Sum models have a serious defect that these scores do not show: nearly all their summaries open with the same word (section 9). XL-Sum no longer counts as confirmation of the headline result.
 **Still pending:** the LLM judge with the 50-item human check, and the Step 0 hand check and licence.
@@ -409,7 +410,7 @@ Search done on 29 December 2026. It was broad but not exhaustive.
 
 | Paper | What it shows | What it does not cover |
 |---|---|---|
-| [Guo et al., Findings of NAACL 2024](https://arxiv.org/abs/2311.09807) (closest) | Six rounds of recursive fine-tuning (OPT-350M, from the base model each time) on three English tasks, including news summarization on XL-Sum. Lexical and syntactic diversity fall. Adding fresh human data (10% subsets) "only minimally mitigates" the fall. | Copying from the article, ROUGE, where the damage sits, repair |
+| [Guo et al., Findings of NAACL 2024](https://arxiv.org/abs/2311.09807) (closest) | Six rounds of recursive fine-tuning (OPT-350M, from the base model each time) on three English tasks, including news summarization on XL-Sum. Lexical and syntactic diversity fall. Adding fresh human data (10% subsets) "only minimally mitigates" the fall; **they tested this on story writing only**, not on summarization (corrected 1 January 2027). | Copying from the article, ROUGE, where the damage sits, repair |
 | [Zhang et al., ACL 2022](https://arxiv.org/abs/2106.03441) | Students trained on teacher-written summaries copy more. On CNN/DailyMail, novel 3-grams are 75.5% for students trained on human summaries and 24.4% for students trained on teacher summaries. | More than one round |
 | [Song et al., Findings of EMNLP 2023](https://aclanthology.org/2023.findings-emnlp.468.pdf) | Sequence-level distillation reduces abstractiveness, with a method to counter it | A recursive loop |
 | [Yi et al., 2025 (arXiv 2510.16657)](https://arxiv.org/pdf/2510.16657) | Iterative retraining of SmolLM2-135M on XSum. Without filtering, ROUGE-1 only fluctuates around its start over 15 rounds. | Copying |

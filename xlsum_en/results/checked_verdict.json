@@ -1,0 +1,10 @@
+{
+  "C1 invents less than last": true,
+  "C2 copies less than mixing": true,
+  "C2 ROUGE-2 no worse than mixing": true,
+  "C3 ROUGE-2 no worse than last": false,
+  "C4 the independent judge agrees": true,
+  "C5 the check, not the smaller set": true,
+  "the check works": true,
+  "it undoes the invention": true
+}
