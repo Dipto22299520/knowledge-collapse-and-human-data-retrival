@@ -2,7 +2,7 @@
 
 Written 1 January 2027. All results of the small models were known, and so were the ratings of the two LLM judges ([../llm_judge/plan.md](../llm_judge/plan.md)).
 
-**Question:** BanglaT5-small (60M) and BART-base (139M) are small. Does the same happen with models of 8 to 27 billion parameters, from three families?
+**Question:** BanglaT5-small (60M) and BART-base (139M) are small. Does the same happen with models of 8 to 27 billion parameters, from three families? We look at **one round** of the loop, not at five.
 
 ## Setup
 
@@ -14,18 +14,17 @@ Written 1 January 2027. All results of the small models were known, and so were 
 
 Llama and Gemma are base models. Qwen 3.8 is not published as a base model, so we take the published one, which was also trained to follow instructions. All three get the same plain prompt, without a chat template.
 
-- **Data:** the English study (XL-Sum): the same 3,000 of its 5,000 test articles, and the same 5,000 articles from each of its two pools of 20,000. Less data, so that three families fit into the time. The model reads the same text as BART: the first 512 BART tokens.
-- **Loop:** G0 learns from 5,000 human summaries. Then five rounds. The pools take turns. Every round starts again from the original model.
-- **Arms:** `mix` (500 human summaries mixed into 4,500 model-written ones) and `last` (the same 4,500 first, then the same 500, with a fresh learning-rate schedule). Same number of steps.
-- **Training:** LoRA, rank 16, on the attention and feed-forward layers (in Qwen also on its linear attention); AdamW, learning rate 2e-4, 5% warmup, linear decay, batch 16, one epoch. Set once, not tuned.
+- **Data:** the English study (XL-Sum): its 5,000 test articles, and the same 5,000 articles from each of its two pools of 20,000. Less data, so that three families fit into the time. The model reads the same text as BART: the first 512 BART tokens.
+- **Three trainings per family, each from the original model:** G0 learns from 5,000 human summaries (pool A) and writes summaries for pool B. `mix` and `last` learn from those.
+- **Arms:** `mix` (500 human summaries mixed into 4,500 model-written ones) and `last` (the same 4,500 first, then the same 500, with a fresh learning-rate schedule).
+- **Training:** LoRA, rank 16, on the attention and feed-forward layers (in Qwen also on its linear attention); AdamW, learning rate 2e-4, 5% warmup, linear decay, batch 16, at most three epochs. Set once, not tuned.
+- **When training stops:** a tenth of each training set is held out, the same articles in `mix` and `last`. The loss on them is measured twice per epoch. Training stops when it has not improved twice in a row, and the best weights are kept. In `last`, both parts stop on their own. No human summary outside the training set is used for this.
 - **Writing:** greedy, at most 64 tokens.
 - **Seed:** 1.
 
-**Order:** Llama, Gemma, Qwen (the slowest last) with `mix` and `last`, which take turns round by round. If time is left: `main` (no human data) for all three families, then seed 2.
+**Order:** Llama, Gemma, Qwen (the slowest last). In each family: G0, `mix`, `last`. If time is left: seed 2.
 
-**If the speed test, run before any training, says that three rounds of Qwen do not fit before the hard stop after five rounds of the other two,** Llama and Gemma get four or three rounds instead.
-
-**Hard stop: 3 January 2027, 22:00 in Dhaka.** If a family is not finished, we use the last round that both arms finished, if that is round 3 or later. Otherwise we report that it was not finished.
+**Hard stop: 3 January 2027, 22:00 in Dhaka.** A family that is not finished by then is reported as not finished.
 
 ## Health check
 
@@ -33,25 +32,27 @@ After G0, before the loop. A family is stopped, and we say so, if more than 1% o
 
 ## Planned tests
 
-For each family, paired by article over the 3,000 test articles, 95% bootstrap interval. A test passes if the sign is as predicted and the interval excludes zero.
+For each family, paired by article over the 5,000 test articles, 95% bootstrap interval. A test passes if the sign is as predicted and the interval excludes zero.
 
-| | Claim | Test at G5 |
+| | Claim | Test |
 |---|---|---|
-| **M1** | Copying grows although human data is mixed in | `mix`: `copy3` higher at G5 than at G1 |
-| **M2** | Human data last stops it | `copy3`: `last` below `mix` |
-| **M3** | Human data last is closer to human summaries | ROUGE-2: `last` above `mix` |
-| **M4** | Human data last invents more | share of outputs with a number that is not in the article: `last` above `mix` |
+| **M1** | One round is enough to copy more, although human data is mixed in | `copy3`: `mix` above G0 |
+| **M2** | Human data last copies less than human data mixed in | `copy3`: `last` below `mix` |
+| **M3** | Human data last invents more | share of outputs with a number that is not in the article: `last` above `mix` |
+
+These are the three effects that BART already shows after one round (averages of three seeds): `copy3` 16.8 for G0, 21.8 for `mix`, 17.7 for `last`; outputs with a number that is not in the article 5.2% for `mix`, 7.6% for `last`. ROUGE-2 is not a planned test, because BART shows no difference after one round (13.3 and 13.4); its gap appears later.
 
 **A claim "holds for the LLMs we tried" only if it passes in all three families.** Otherwise we name the families where it does and where it does not.
 
-Then the two LLM judges rate 500 of the test articles per family (the first 500 of their English draw that are among the 3,000) with the same questions as before: human, G0, `mix` G5 and `last` G5. No claim is fixed for them. We report truth and quality for `last` against `mix`, whichever way they go.
+Then the two LLM judges rate 500 of the test articles per family (the first 500 of their English draw) with the same questions as before: human, G0, `mix` and `last`. No claim is fixed for them. We report truth and quality for `last` against `mix`, whichever way they go.
 
-Descriptive only: diversity, length, loss on human summaries, all rounds, `main`, seed 2, BERTScore, LaBSE.
+Descriptive only: ROUGE-2, diversity, length, loss on human summaries, steps until training stopped, seed 2, BERTScore, LaBSE.
 
 ## Limits known in advance
 
+- **One round.** This shows whether the first step goes the same way in large models. It cannot show that things get worse round after round; only the small models show that.
 - **One seed per family.** The intervals cover the choice of test articles, not the luck of a training run. Three families cannot stand for all LLMs.
-- Size is not the only change against BART: architecture, LoRA, one epoch instead of three, a quarter of the pool and greedy search instead of beam search differ too. A difference cannot be blamed on size alone.
+- Size is not the only change against BART: architecture, LoRA, early stopping, a quarter of the pool and greedy search instead of beam search differ too. A difference cannot be blamed on size alone.
 - Qwen is larger than the other two and was trained to follow instructions. If it behaves differently, we cannot say which of its differences is the reason.
 - These models may have seen the BBC articles and their summaries before.
 
@@ -60,5 +61,6 @@ Descriptive only: diversity, length, loss on human summaries, all rounds, `main`
 **Night of 1 to 2 January 2027, before any of these models was trained:**
 
 - Qwen 3.8 27B instead of Qwen3-8B-Base, to have a recent model. Qwen 4 35B (114 GB of weights) does not fit on our GPU with 96 GB. Llama stays at 3.1: Llama 3.3 exists only with 70 billion parameters, which is too slow for the time we have.
-- Because Qwen is now more than three times as large: 5,000 articles per pool instead of 10,000, 3,000 test articles instead of 5,000, and Qwen comes last instead of first. The loss on human summaries is computed for 1,000 test articles.
-- The planned tests are the same.
+- Because Qwen is now more than three times as large: 5,000 articles per pool instead of 10,000, and Qwen comes last instead of first. The loss on human summaries is computed for 1,000 test articles.
+- Three trainings per family instead of eleven: one round instead of five, to save GPU time. Early stopping with at most three epochs instead of one fixed epoch.
+- The planned tests follow from that. "Copying grows from round 1 to round 5" became "copying grows from G0 to round 1". The ROUGE-2 test was dropped, because one round is too early for it in BART. The other two tests are the same, after round 1 instead of round 5.

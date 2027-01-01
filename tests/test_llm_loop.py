@@ -47,26 +47,30 @@ def lab(monkeypatch, request):
     return L.Lab("llama", {"text": text, "human": human, "full": text, "pools": {"A": list(range(5)), "B": list(range(5, 10)), "test": [0, 7]}}, m, Tok())
 
 
+def human_loss(lab, ids):
+    return lab.losses(ids, lab.data["human"])
+
+
 def test_lora_starts_as_the_original_model_and_only_it_is_trained(lab):
     n = 14 if "Llama" in type(lab.model).__name__ else 13  # Qwen: 3 + 3 in the linear attention layer, 4 + 3 in the other one
     assert len(lab.parts) == n and sum(p.requires_grad for p in lab.model.parameters()) == 2 * n
     lab.fresh(1)
     first = lab.parts[0].A.clone()
     frozen = lab.parts[0].base.weight.clone()
-    a = lab.human_loss([0, 1])
+    a = human_loss(lab, [0, 1])
     L.C.update(epochs=60, lr=.003)  # put back by the fixture
     lab.fit(list(range(10)), lab.data["human"], 1, "t")
-    assert sum(lab.human_loss([0, 1])) < .7 * sum(a)  # it learns
+    assert sum(human_loss(lab, [0, 1])) < .7 * sum(a)  # it learns
     assert torch.equal(frozen, lab.parts[0].base.weight) and not torch.equal(first, lab.parts[0].A)
     lab.fresh(1)
-    assert torch.equal(first, lab.parts[0].A) and np.allclose(lab.human_loss([0, 1]), a)  # and every round starts again
+    assert torch.equal(first, lab.parts[0].A) and np.allclose(human_loss(lab, [0, 1]), a)  # and every round starts again
 
 
 def test_padding_changes_nothing(lab, monkeypatch):
     monkeypatch.setattr(torch, "autocast", lambda *a, **k: contextlib.nullcontext())  # full precision: rounding must not hide or cause a difference
     lab.fresh(1)
-    alone = [lab.human_loss([i])[0] for i in range(6)]
-    assert np.allclose(alone, lab.human_loss(list(range(6))), atol=1e-4)
+    alone = [human_loss(lab, [i])[0] for i in range(6)]
+    assert np.allclose(alone, human_loss(lab, list(range(6))), atol=1e-4)
     lab.gen = 1
     one = lab.write(list(range(6)), "t")
     lab.gen = 3
@@ -115,18 +119,32 @@ def test_results_of_another_model_are_not_mixed_in(tmp_path, monkeypatch):
 
 def test_arms_see_the_same_data(lab, monkeypatch):
     seen = []
-    monkeypatch.setattr(lab, "fit", lambda ids, target, seed, label: seen.append({i: target[i] for i in ids}))
+    monkeypatch.setattr(lab, "fit", lambda ids, target, seed, label, check: seen.append(({i: target[i] for i in ids}, {i: target[i] for i in check})))
     own = {i: "own" for i in range(10)}
     monkeypatch.setitem(L.E.CFG, "frac", .4)
     L.train_round(lab, "mix", 1, own, 1, "x")
     L.train_round(lab, "last", 1, own, 1, "x")
-    mix, made, real = seen
-    assert mix == {**made, **real} and len(real) == 2 and set(made.values()) == {"own"} and "own" not in real.values()
+    (mix, mix_check), (made, made_check), (real, real_check) = seen
+    assert mix == {**made, **real} and mix_check == {**made_check, **real_check} and not set(mix) & set(mix_check)
+    assert len(mix) + len(mix_check) == 5 and len(real) + len(real_check) == 2 and set(made.values()) == {"own"} and "own" not in real.values()
+
+
+def test_training_stops_when_the_held_out_loss_stops_improving_and_keeps_the_best(lab, monkeypatch):
+    path, kept = iter([3.0, 2.0, 2.5, 2.1, 1.0]), []
+
+    def losses(ids, target):
+        kept.append(lab.parts[0].B.clone())
+        return [next(path)]
+    monkeypatch.setattr(lab, "losses", losses)
+    lab.fresh(1)
+    did = lab.fit(list(range(8)), lab.data["human"], 1, "t", check=[8, 9])
+    assert did["checks"] == [3.0, 2.0, 2.5, 2.1] and did["kept epochs"] == 1 and did["steps"] == 4  # 2 steps per epoch, 2 checks per epoch
+    assert torch.equal(lab.parts[0].B, kept[1]) and not torch.equal(kept[1], kept[3])
 
 
 def test_order_and_verdict():
     j = L.jobs(["mix", "last"])
-    assert j[:5] == [("G0", 0), ("mix", 1), ("last", 1), ("mix", 2), ("last", 2)] and len(j) == 11
+    assert j == [("G0", 0), ("mix", 1), ("last", 1)]
     assert L.passed((.1, .05, .2), 1) and not L.passed((.1, -.05, .2), 1) and L.passed((-.1, -.2, -.05), -1)
     plan = (ROOT / "llm" / "plan.md").read_text(encoding="utf-8")
     assert all(f"`{n}`" in plan for n, _ in L.FAMILIES.values()) and all(f"**{t[0][:2]}**" in plan for t in L.TESTS)

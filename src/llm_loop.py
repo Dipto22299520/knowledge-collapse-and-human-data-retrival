@@ -1,14 +1,13 @@
-"""The loop with three LLMs (LoRA): Llama 3.1 8B, Gemma 4 E4B, Qwen 3.8 27B. Rules: llm/plan.md
+"""One round of the loop with three LLMs (LoRA): Llama 3.1 8B, Gemma 4 E4B, Qwen 3.8 27B. Rules: llm/plan.md
 
   python src/llm_loop.py setup                 checks GPU, disk and model access; downloads models and articles
   python src/llm_loop.py speed                 times each model (about 15 minutes) and estimates the whole run
-  python src/llm_loop.py run                   Llama, Gemma, Qwen: G0, then mix and last in turns
+  python src/llm_loop.py run                   Llama, Gemma, Qwen: three trainings each (G0, mix, last)
   python src/llm_loop.py run --arms main       afterwards, if time is left (then: run --seeds 2)
   python src/llm_loop.py status                what is finished
   python src/llm_loop.py report                planned tests -> llm/results/
 
   --families gemma qwen    only these        --until "2027-01-03 22:00"    starts no new model after this time (this computer's clock)
-  --rounds 3               fewer rounds (can be continued later)
   --smoke                  tiny models and 64 articles, to see that everything works
 
 Every finished model is saved. After a stop or a crash, run the same command again: it goes on with the model it was working on.
@@ -18,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import random
 import shutil
 import sys
 import time
@@ -35,8 +35,8 @@ FAMILIES = {"llama": ("meta-llama/Llama-3.1-8B", "d04e592bb4f6aa9cfee91e2e20afa7
 TINY = {"llama": ("HuggingFaceTB/SmolLM2-360M", "f8027fd0eaeea54caa13c31d31b9fdc459c38b49"),  # built like Llama
         "gemma": ("google/gemma-4-E2B", "433813a669639fd7eaa83155828e9000ed357d53"),
         "qwen": ("Qwen/Qwen3.5-0.8B-Base", "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68")}  # built like Qwen 3.8 27B
-C = dict(pool=5000, test=3000, loss=1000, rounds=5, batch=16, epochs=1, lr=2e-4, warmup=.05, clip=1.0, rank=16, alpha=32, new=64, gen=256)
-SMOKE = dict(pool=64, test=32, loss=16, rounds=2, batch=8, gen=16)
+C = dict(pool=5000, test=5000, loss=1000, rounds=1, batch=16, epochs=3, checks=2, patience=2, hold=.1, lr=2e-4, warmup=.05, clip=1.0, rank=16, alpha=32, new=64, gen=256)
+SMOKE = dict(pool=64, test=32, loss=16, batch=8, gen=16)
 LAYERS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
           "in_proj_qkv", "in_proj_z", "out_proj")  # the last three: the linear attention in three of four Qwen layers
 PROMPT = "Article:\n{}\n\nSummary in one sentence:"
@@ -165,16 +165,20 @@ class Lab:
         loss = torch.nn.functional.cross_entropy(z[:, :-1].float().transpose(1, 2), y, reduction="none", ignore_index=-100)
         return loss, (y != -100).sum(1)
 
-    def fit(self, ids, target: dict, seed, label, say=print):
-        """Cross-entropy on the summary, AdamW, warmup, linear decay. If the memory is too small, a batch is split; the gradient stays the same."""
+    def fit(self, ids, target: dict, seed, label, check=(), epochs=None, say=print):
+        """Cross-entropy on the summary, AdamW, warmup, linear decay. If the memory is too small, a batch is split; the gradient stays the same.
+        With articles to check on: their loss is measured twice per epoch, training stops when it has not improved twice in a row, and the best weights are kept."""
         torch = self.torch
         from tqdm import tqdm
         src, tgt = self.prompts(ids), self.targets([target[i] for i in ids])
         g, batches = torch.Generator().manual_seed(seed), []
-        for _ in range(C["epochs"]):
+        epochs = epochs or C["epochs"]
+        for _ in range(epochs):
             order = torch.randperm(len(ids), generator=g).tolist()
             batches += [order[s: s + C["batch"]] for s in range(0, len(ids), C["batch"])]
         steps = len(batches)
+        stops = {round(steps * j / (epochs * C["checks"])) for j in range(1, epochs * C["checks"] + 1)} if len(check) else set()
+        seen, best = [], None
         weights = [p for m in self.parts for p in (m.A, m.B)]
         opt = torch.optim.AdamW(weights, lr=C["lr"], weight_decay=0.0)
         warm = max(1, int(C["warmup"] * steps))
@@ -216,7 +220,21 @@ class Lab:
                     if not math.isfinite(v):
                         raise SystemExit(f"{label}: the loss is not finite at step {s}")
                     mean = v if mean is None else .7 * mean + .3 * v
-                    bar.set_postfix(loss=f"{mean:.2f}")
+                    bar.set_postfix(loss=f"{mean:.2f}", checks=" ".join(f"{x:.3f}" for x in seen))
+                if s + 1 in stops:
+                    seen.append(float(np.mean(self.losses(check, target))))
+                    self.model.train()
+                    if seen[-1] == min(seen):
+                        best = [p.detach().clone() for p in weights]
+                    elif len(seen) - 1 - int(np.argmin(seen)) >= C["patience"]:
+                        break
+        if best:
+            with torch.no_grad():
+                for p, b in zip(weights, best):
+                    p.copy_(b)
+            k = int(np.argmin(seen)) + 1
+            say(f"{label}: loss on held-out articles {' '.join(f'{x:.3f}' for x in seen)}; kept check {k} ({k / C['checks']:g} epochs)")
+        return {"steps": s + 1, "checks": seen, "kept epochs": (int(np.argmin(seen)) + 1) / C["checks"] if seen else epochs}
 
     def write(self, ids, label) -> dict[int, str]:
         """Greedy summaries."""
@@ -252,10 +270,10 @@ class Lab:
         torch.cuda.empty_cache()
         return {i: got[i] for i in ids}
 
-    def human_loss(self, ids):
-        """Mean loss per token on the human summary of each article."""
+    def losses(self, ids, target):
+        """Mean loss per token on the given summary of each article."""
         self.model.eval()
-        src, tgt, res, n = self.prompts(ids), self.targets([self.data["human"][i] for i in ids]), [], max(1, self.micro)
+        src, tgt, res, n = self.prompts(ids), self.targets([target[i] for i in ids]), [], min(32, 4 * self.micro)  # no gradient: needs far less memory
         with self.torch.no_grad():
             for s in range(0, len(ids), n):
                 loss, count = self.nll(src[s: s + n], tgt[s: s + n])
@@ -292,17 +310,25 @@ def jobs(arms):
     return [("G0", 0), *((a, k) for k in range(1, C["rounds"] + 1) for a in arms)]
 
 
+def split(ids, seed):
+    """A tenth of the articles is held out. It says when to stop; no human summary outside the training data is used for that."""
+    held = set(random.Random(seed).sample(sorted(ids), max(1, round(C["hold"] * len(ids)))))
+    return [i for i in ids if i not in held], [i for i in ids if i in held]
+
+
 def train_round(lab, arm, seed, own, k, label):
+    """Returns how long each part was trained."""
     ids, human = lab.data["pools"][E.pool_for(k)], lab.data["human"]
     lab.fresh(seed)
     if arm in ("G0", "main"):
-        return lab.fit(ids, human if arm == "G0" else own, seed, label)
+        a, check = split(ids, seed)
+        return [lab.fit(a, human if arm == "G0" else own, seed, label, check)]
     keep = E.human_ids(ids, seed)
+    (made, made_check), (real, real_check) = split([i for i in ids if i not in keep], seed), split([i for i in ids if i in keep], seed)
     if arm == "mix":
-        return lab.fit(ids, {i: human[i] if i in keep else own[i] for i in ids}, seed, label)
+        return [lab.fit(sorted(made + real), {i: human[i] if i in keep else own[i] for i in ids}, seed, label, made_check + real_check)]
     assert arm == "last"
-    lab.fit([i for i in ids if i not in keep], own, seed, f"{label} (1 of 2)")
-    lab.fit([i for i in ids if i in keep], human, seed, f"{label} (2 of 2, human)")
+    return [lab.fit(made, own, seed, f"{label} (1 of 2)", made_check), lab.fit(real, human, seed, f"{label} (2 of 2, human)", real_check)]
 
 
 def score(lab, preds):
@@ -310,7 +336,7 @@ def score(lab, preds):
     t = pd.DataFrame([E.score_one(preds[i], human[i], text[i]) for i in ids], index=pd.Index(ids, name="id"))
     t["bad_number"] = [float(not set(E.numbers(preds[i])) <= set(E.numbers(text[i]))) for i in ids]
     some = ids[:: max(1, len(ids) // C["loss"])]  # only described, not tested, so a third of the articles is enough
-    t["loss"] = pd.Series(lab.human_loss(some), index=some)
+    t["loss"] = pd.Series(lab.losses(some, human), index=some)
     return t
 
 
@@ -341,15 +367,15 @@ def run(families, arms, seeds, until, check=True):
                 lab = lab or Lab(family, data)
                 before = name_of(family, "G0" if k == 1 else arm, seed, k - 1)
                 own = E.read_summaries(out("summaries", f"{before}_pool.jsonl")) if k else None
-                train_round(lab, arm, seed, own, k, name)
-                if k < 5:  # also after the last round of a shorter run, so that it can be continued
+                parts = train_round(lab, arm, seed, own, k, name)
+                if k < C["rounds"]:
                     E.write_summaries(out("summaries", f"{name}_pool.jsonl"), lab.write(data["pools"][E.pool_for(k + 1)], name))
                 preds = lab.write(data["pools"]["test"], name)
                 E.write_summaries(out("summaries", f"{name}_test.jsonl"), preds)
                 t = score(lab, preds)
                 E.write(out("scores", f"{name}.csv"), t.to_csv())
                 m = {**t.mean().to_dict(), **E.system_scores(preds.values()), "family": family, "arm": arm, "seed": seed, "round": k,
-                     "model": FAMILIES[family][0], "pool": C["pool"], "minutes": round((time.time() - t0) / 60, 1), "micro": lab.micro}
+                     "model": FAMILIES[family][0], "pool": C["pool"], "training": parts, "minutes": round((time.time() - t0) / 60, 1), "micro": lab.micro}
                 E.write(out("scores", f"{name}.json"), json.dumps(m, indent=1))  # written last: marks the model as finished
                 print(line(m), flush=True)
             if lab:
@@ -397,35 +423,38 @@ def setup(families):
 
 def speed(families, arms):
     """Times real training steps and real writing. Nothing is saved."""
-    data, hours = load_data(), 0.0
+    data, hours = load_data(), np.zeros(2)
     ids = data["pools"]["A"]
     for f in families:
         lab = Lab(f, data)
         lab.fresh(1)
         n = min(len(ids), 20 * C["batch"])
-        lab.fit(ids[: C["batch"] * 3], data["human"], 1, f"{f} warm-up")
+        lab.fit(ids[: C["batch"] * 3], data["human"], 1, f"{f} warm-up", epochs=1)
         t0 = time.time()
-        lab.fit(ids[:n], data["human"], 1, f)
+        lab.fit(ids[:n], data["human"], 1, f, epochs=1)
         train = (time.time() - t0) / n
         m = min(len(ids), 2 * C["gen"])
         t0 = time.time()
         lab.write(ids[:m], f)
         write = (time.time() - t0) / m
-        one = (C["pool"] * C["epochs"] * train + (C["pool"] + C["test"]) * write + C["loss"] * train / 3) / 3600
-        todo = sum(not finished(f, a, 1, k) for a, k in jobs(arms))
-        hours += one * todo
+        todo = [(a, k) for a, k in jobs(arms) if not finished(f, a, 1, k)]
+        texts = sum(C["test"] + C["pool"] * (k < C["rounds"]) for _, k in todo)
+        # training stops between check 1 + patience and the last epoch; each check costs a third of a training step per article
+        few, many = (1 + C["patience"]) / C["checks"], C["epochs"]
+        total = np.array([(len(todo) * (C["pool"] * ((1 - C["hold"]) * e + C["hold"] * e * C["checks"] / 3) + C["loss"] / 3) * train + texts * write) / 3600 for e in (few, many)])
+        hours += total
         peak = lab.torch.cuda.max_memory_allocated() / 1e9
-        print(f"{f}: {1 / train:.1f} articles/s in training, {1 / write:.0f}/s in writing, {peak:.0f} GB at most -> {60 * one:.0f} minutes per model, {todo} models = {one * todo:.1f} hours", flush=True)
+        print(f"{f}: {1 / train:.1f} articles/s in training, {1 / write:.0f}/s in writing, {peak:.0f} GB at most -> {len(todo)} trainings = {total[0]:.1f} to {total[1]:.1f} hours", flush=True)
         lab.model = lab.parts = None
         lab.torch.cuda.empty_cache(), lab.torch.cuda.reset_peak_memory_stats()
         del lab
-    print(f"The whole run: about {hours:.0f} hours")
+    print(f"The whole run: {hours[0]:.1f} to {hours[1]:.1f} hours")
 
 
 # ---------------------------------------------------------------- results
 
-TESTS = [("M1 copying grows although human data is mixed in", "copy3", "mix", None, 1), ("M2 human data last stops it", "copy3", "last", "mix", -1),
-         ("M3 human data last is closer to human summaries", "rouge2", "last", "mix", 1), ("M4 human data last invents more", "bad_number", "last", "mix", 1)]
+TESTS = [("M1 one round is enough to copy more, although human data is mixed in", "copy3", "mix", "G0", 1), ("M2 human data last copies less than mixed in", "copy3", "last", "mix", -1),
+         ("M3 human data last invents more numbers", "bad_number", "last", "mix", 1)]
 
 
 def last_round(family, seed=1):
@@ -446,17 +475,19 @@ def report():
     T = pd.DataFrame(done)
     T.to_csv(out("results", "rounds.csv"), index=False)
     print("\n".join(line(m) for m in done))
-    read = lambda f, a, k: pd.read_csv(out("scores", f"{name_of(f, a, 1, k)}.csv")).set_index("id")
-    res, least = {"round used": {}, "tests": {t[0]: {} for t in TESTS}}, min(3, C["rounds"])
+    read = lambda f, a, k: pd.read_csv(out("scores", f"{name_of(f, a, 1, 0 if a == 'G0' else k)}.csv")).set_index("id")
+    res = {"round used": {}, "tests": {t[0]: {} for t in TESTS}, "ROUGE-2, human last minus mixed in (described only)": {}}
     for f in FAMILIES:
         k = res["round used"][f] = last_round(f)
-        if k < least:
-            print(f"{f}: round {k} is the last one that both arms finished; {least} are needed")
+        if not k:
+            print(f"{f}: not finished")
             continue
         for name, metric, a, b, sign in TESTS:
-            x, y = read(f, a, k)[metric], read(f, b or a, k if b else 1)[metric]
+            x, y = read(f, a, k)[metric], read(f, b, k)[metric]
             d = E.interval(x - y)
             res["tests"][name][f] = {"diff": d, "passes": passed(d, sign)}
+        d = res["ROUGE-2, human last minus mixed in (described only)"][f] = E.interval(read(f, "last", k).rouge2 - read(f, "mix", k).rouge2)
+        print(f"{f}: ROUGE-2, human last minus mixed in: {100 * d[0]:+.1f} [{100 * d[1]:+.1f}, {100 * d[2]:+.1f}] (described only)")
     for name, r in res["tests"].items():
         r["holds for the LLMs we tried"] = len(r) == len(FAMILIES) and all(v["passes"] for v in r.values())
         print(f"\n{name}: {'holds in all three families' if r['holds for the LLMs we tried'] else 'does NOT hold in all three families (or some are missing)'}")
@@ -474,12 +505,10 @@ if __name__ == "__main__":
     ap.add_argument("--arms", nargs="+", choices=["mix", "last", "main"], default=["mix", "last"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[1])
     ap.add_argument("--until", type=datetime.fromisoformat)
-    ap.add_argument("--rounds", type=int, choices=[3, 4, 5])
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     if a.smoke:
         smoke()
-    C["rounds"] = a.rounds or C["rounds"]
     if a.cmd == "run":
         run(a.families, a.arms, a.seeds, a.until, check=not a.smoke)
     else:
