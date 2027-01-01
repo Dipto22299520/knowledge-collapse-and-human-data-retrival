@@ -55,7 +55,7 @@ Round 5, mean of 3 seeds, 5,000 test articles that no model was trained on. "Hum
 | Human data last | [src/last.py](src/last.py), [results/last_rounds.csv](results/last_rounds.csv) |
 | English study | [src/english.py](src/english.py), [xlsum_en/results/](xlsum_en/results) |
 | Human data last, checked first | [src/checked.py](src/checked.py), [xlsum_en/results/checked_verdict.json](xlsum_en/results/checked_verdict.json), [xlsum_en/results/full_verdict.json](xlsum_en/results/full_verdict.json) |
-| LLM judges (rules fixed, not run yet) | [llm_judge/plan.md](llm_judge/plan.md), [src/llm_judge.py](src/llm_judge.py) |
+| LLM judges (one of the six planned claims holds) | [llm_judge/plan.md](llm_judge/plan.md), [llm_judge/results.json](llm_judge/results.json), [src/llm_judge.py](src/llm_judge.py) |
 | BERTScore | [src/bertscores.py](src/bertscores.py), [results/bertscore.csv](results/bertscore.csv) |
 | Invented numbers, stock phrases, diversity | [src/side_effects.py](src/side_effects.py), [results/side_effects.csv](results/side_effects.csv) |
 | Original design | [plan.md](plan.md) |
@@ -157,7 +157,7 @@ python src/llm_judge.py check     # texts with known answers
 python src/llm_judge.py run && python src/llm_judge.py report
 ```
 
-Three LLMs of about 8B parameters in the same loop (rules: [llm/plan.md](llm/plan.md); one GPU with about 48 GB or more, 60 GB of disk):
+Three LLMs, Llama 3.1 8B, Gemma 4 E4B and Qwen 3.8 27B, in the same loop (rules: [llm/plan.md](llm/plan.md); one GPU with 96 GB, 100 GB of disk):
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cu128 && pip install -r llm/requirements.txt

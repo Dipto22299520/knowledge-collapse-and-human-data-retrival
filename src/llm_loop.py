@@ -1,14 +1,14 @@
-"""The loop with three LLMs of about 8B parameters (LoRA). Rules: llm/plan.md
+"""The loop with three LLMs (LoRA): Llama 3.1 8B, Gemma 4 E4B, Qwen 3.8 27B. Rules: llm/plan.md
 
   python src/llm_loop.py setup                 checks GPU, disk and model access; downloads models and articles
-  python src/llm_loop.py speed                 times each model for a minute and estimates the whole run
-  python src/llm_loop.py run                   Qwen, Llama, Gemma: G0, then mix and last in turns
+  python src/llm_loop.py speed                 times each model (about 15 minutes) and estimates the whole run
+  python src/llm_loop.py run                   Llama, Gemma, Qwen: G0, then mix and last in turns
   python src/llm_loop.py run --arms main       afterwards, if time is left (then: run --seeds 2)
   python src/llm_loop.py status                what is finished
   python src/llm_loop.py report                planned tests -> llm/results/
 
-  --families qwen gemma    only these        --until "2027-01-03 22:00"    starts no new model after this time (this computer's clock)
-  --rounds 3               fewer rounds, if the speed test says that five do not fit (can be continued later)
+  --families gemma qwen    only these        --until "2027-01-03 22:00"    starts no new model after this time (this computer's clock)
+  --rounds 3               fewer rounds (can be continued later)
   --smoke                  tiny models and 64 articles, to see that everything works
 
 Every finished model is saved. After a stop or a crash, run the same command again: it goes on with the model it was working on.
@@ -29,15 +29,16 @@ import pandas as pd
 
 import english as E
 
-FAMILIES = {"qwen": ("Qwen/Qwen3-8B-Base", "49e3418fbbbca6ecbdf9608b4d22e5a407081db4"),
-            "llama": ("meta-llama/Llama-3.1-8B", "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b"),
-            "gemma": ("google/gemma-4-E4B", "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd")}
-TINY = {"qwen": ("Qwen/Qwen3-0.6B", "c1899de289a04d12100db370d81485cdf75e47ca"),
-        "llama": ("HuggingFaceTB/SmolLM2-360M", "f8027fd0eaeea54caa13c31d31b9fdc459c38b49"),  # built like Llama
-        "gemma": ("google/gemma-4-E2B", "433813a669639fd7eaa83155828e9000ed357d53")}
-C = dict(pool=10000, test=5000, rounds=5, batch=16, epochs=1, lr=2e-4, warmup=.05, clip=1.0, rank=16, alpha=32, new=64, gen=256)
-SMOKE = dict(pool=64, test=32, rounds=2, batch=8, gen=16)
-LAYERS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+FAMILIES = {"llama": ("meta-llama/Llama-3.1-8B", "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b"),
+            "gemma": ("google/gemma-4-E4B", "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd"),
+            "qwen": ("Qwen/Qwen3.8-27B", "37561816e66b5b9153b1b64c10968c18c1e6f4a0")}  # the slowest comes last
+TINY = {"llama": ("HuggingFaceTB/SmolLM2-360M", "f8027fd0eaeea54caa13c31d31b9fdc459c38b49"),  # built like Llama
+        "gemma": ("google/gemma-4-E2B", "433813a669639fd7eaa83155828e9000ed357d53"),
+        "qwen": ("Qwen/Qwen3.5-0.8B-Base", "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68")}  # built like Qwen 3.8 27B
+C = dict(pool=5000, test=3000, loss=1000, rounds=5, batch=16, epochs=1, lr=2e-4, warmup=.05, clip=1.0, rank=16, alpha=32, new=64, gen=256)
+SMOKE = dict(pool=64, test=32, loss=16, rounds=2, batch=8, gen=16)
+LAYERS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
+          "in_proj_qkv", "in_proj_z", "out_proj")  # the last three: the linear attention in three of four Qwen layers
 PROMPT = "Article:\n{}\n\nSummary in one sentence:"
 HEALTH = {"empty": .01, "top_opening": .31, "rouge2": .10}
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,7 +102,7 @@ class Lab:
             from transformers import AutoModelForCausalLM, AutoTokenizer
             name, rev = FAMILIES[family]
             tok = AutoTokenizer.from_pretrained(name, revision=rev)
-            model = AutoModelForCausalLM.from_pretrained(name, revision=rev, dtype=torch.bfloat16).cuda()
+            model = AutoModelForCausalLM.from_pretrained(name, revision=rev, dtype=torch.bfloat16, device_map={"": 0})  # straight to the GPU
             assert model.config.get_text_config()._attn_implementation == "sdpa", "slow attention"
         torch.backends.cuda.matmul.allow_tf32 = True
         self.model, self.tok = model, tok
@@ -111,7 +112,12 @@ class Lab:
         assert len(self.parts) >= 100 or model.device.type == "cpu", f"only {len(self.parts)} layers found"
         self.device = model.device
         self.micro, self.gen = C["batch"], C["gen"]
-        self.src = {}
+        self.src, self.saving = {}, False
+
+    def save_memory(self):
+        """Gradient checkpointing: the same gradient with much less memory, about a third slower."""
+        self.saving = True
+        self.model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     def overflows(self):
         """Windows does not stop when the GPU memory is full. It goes on in the computer's memory, many times slower."""
@@ -192,7 +198,11 @@ class Lab:
                         opt.zero_grad(set_to_none=True)
                     torch.cuda.empty_cache()  # outside "except", so that the failed step is really freed
                     if self.micro == 1:
-                        raise SystemExit("Not enough GPU memory, even for one article at a time.")
+                        if self.saving:
+                            raise SystemExit("Not enough GPU memory, even for one article at a time.")
+                        self.save_memory()
+                        say("GPU memory is full: layers are now computed twice, which needs less memory and more time")
+                        continue
                     self.micro = math.ceil(self.micro / 2)
                     say(f"GPU memory is full: batches are now split into parts of {self.micro}")
                 if self.micro > 1 and self.overflows():
@@ -256,7 +266,7 @@ class Lab:
 # ---------------------------------------------------------------- the loop
 
 def load_data():
-    """Articles as BART read them (its first 512 tokens), and a fixed half of each pool."""
+    """Articles as BART read them (its first 512 tokens), and a fixed part of each pool and of the test articles."""
     from transformers import AutoTokenizer
     if not E.out("data", "pools.parquet").exists():
         raise SystemExit("No articles yet. Run first: python src/llm_loop.py setup")
@@ -299,7 +309,8 @@ def score(lab, preds):
     ids, text, human = list(preds), lab.data["full"], lab.data["human"]
     t = pd.DataFrame([E.score_one(preds[i], human[i], text[i]) for i in ids], index=pd.Index(ids, name="id"))
     t["bad_number"] = [float(not set(E.numbers(preds[i])) <= set(E.numbers(text[i]))) for i in ids]
-    t["loss"] = lab.human_loss(ids)
+    some = ids[:: max(1, len(ids) // C["loss"])]  # only described, not tested, so a third of the articles is enough
+    t["loss"] = pd.Series(lab.human_loss(some), index=some)
     return t
 
 
@@ -308,6 +319,10 @@ def healthy(m):
 
 
 def run(families, arms, seeds, until, check=True):
+    for f in out("scores", "x").parent.glob("*.json"):
+        m = json.loads(f.read_text())
+        if (m.get("model"), m.get("pool")) != (FAMILIES[m["family"]][0], C["pool"]):
+            raise SystemExit(f"{f} comes from another model or another number of articles. Move llm/scores and llm/summaries away first.")
     data = load_data()
     for seed in seeds:
         for family in families:
@@ -334,7 +349,7 @@ def run(families, arms, seeds, until, check=True):
                 t = score(lab, preds)
                 E.write(out("scores", f"{name}.csv"), t.to_csv())
                 m = {**t.mean().to_dict(), **E.system_scores(preds.values()), "family": family, "arm": arm, "seed": seed, "round": k,
-                     "minutes": round((time.time() - t0) / 60, 1), "micro": lab.micro}
+                     "model": FAMILIES[family][0], "pool": C["pool"], "minutes": round((time.time() - t0) / 60, 1), "micro": lab.micro}
                 E.write(out("scores", f"{name}.json"), json.dumps(m, indent=1))  # written last: marks the model as finished
                 print(line(m), flush=True)
             if lab:
@@ -363,7 +378,7 @@ def setup(families):
     if not torch.cuda.is_available():
         raise SystemExit("PyTorch sees no GPU. Install it for your CUDA version: https://pytorch.org/get-started/locally")
     g = torch.cuda.get_device_properties(0)
-    print(f"GPU: {g.name}, {g.total_memory / 1e9:.0f} GB; torch {torch.__version__}; free disk {shutil.disk_usage(ROOT).free / 1e9:.0f} GB (about 60 are needed)")
+    print(f"GPU: {g.name}, {g.total_memory / 1e9:.0f} GB; torch {torch.__version__}; free disk {shutil.disk_usage(ROOT).free / 1e9:.0f} GB (about 100 are needed)")
     torch.zeros(1).cuda()  # fails here, and not hours later, if this torch does not know the GPU
     for f in families:
         try:
@@ -371,7 +386,7 @@ def setup(families):
         except Exception as e:
             raise SystemExit(f"No access to {FAMILIES[f][0]} ({type(e).__name__}).\n1. Open https://huggingface.co/{FAMILIES[f][0]} and accept the licence.\n"
                              "2. Make a read token: https://huggingface.co/settings/tokens\n3. Run: hf auth login\n"
-                             "While you wait for the approval: python src/llm_loop.py setup --families qwen gemma")
+                             "While you wait for the approval: python src/llm_loop.py setup --families gemma qwen")
     E.prepare()
     for f in families:
         print(f"downloading {FAMILIES[f][0]}")
@@ -392,11 +407,11 @@ def speed(families, arms):
         t0 = time.time()
         lab.fit(ids[:n], data["human"], 1, f)
         train = (time.time() - t0) / n
-        m = min(len(ids), 4 * C["gen"])
+        m = min(len(ids), 2 * C["gen"])
         t0 = time.time()
         lab.write(ids[:m], f)
         write = (time.time() - t0) / m
-        one = (C["pool"] * C["epochs"] * train + (C["pool"] + C["test"]) * write + C["test"] * train / 3) / 3600
+        one = (C["pool"] * C["epochs"] * train + (C["pool"] + C["test"]) * write + C["loss"] * train / 3) / 3600
         todo = sum(not finished(f, a, 1, k) for a, k in jobs(arms))
         hours += one * todo
         peak = lab.torch.cuda.max_memory_allocated() / 1e9

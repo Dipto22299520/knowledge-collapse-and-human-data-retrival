@@ -23,11 +23,22 @@ class Tok:
         return ["".join(chr(60 + int(t)) for t in r if t > 2) for r in y]
 
 
-@pytest.fixture
-def lab(monkeypatch):
+def llama():
     from transformers import LlamaConfig, LlamaForCausalLM
+    return LlamaForCausalLM(LlamaConfig(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=512))
+
+
+def qwen():
+    """Built like Qwen 3.8 27B: one layer with linear attention, one with full attention."""
+    from transformers import Qwen3_5ForCausalLM, Qwen3_5TextConfig
+    return Qwen3_5ForCausalLM(Qwen3_5TextConfig(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2, head_dim=8, max_position_embeddings=512,
+                                                layer_types=["linear_attention", "full_attention"], linear_num_key_heads=2, linear_num_value_heads=4, linear_key_head_dim=8, linear_value_head_dim=8))
+
+
+@pytest.fixture(params=[llama, qwen])
+def lab(monkeypatch, request):
     torch.manual_seed(0)
-    m = LlamaForCausalLM(LlamaConfig(vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=512))
+    m = request.param()
     m.lm_head.weight.data *= 10  # a random output layer can only give tiny scores, and it stays frozen
     for k, v in dict(batch=4, gen=3, new=8, lr=.01, epochs=6).items():
         monkeypatch.setitem(L.C, k, v)
@@ -37,7 +48,8 @@ def lab(monkeypatch):
 
 
 def test_lora_starts_as_the_original_model_and_only_it_is_trained(lab):
-    assert len(lab.parts) == 14 and sum(p.requires_grad for p in lab.model.parameters()) == 28
+    n = 14 if "Llama" in type(lab.model).__name__ else 13  # Qwen: 3 + 3 in the linear attention layer, 4 + 3 in the other one
+    assert len(lab.parts) == n and sum(p.requires_grad for p in lab.model.parameters()) == 2 * n
     lab.fresh(1)
     first = lab.parts[0].A.clone()
     frozen = lab.parts[0].base.weight.clone()
@@ -72,11 +84,33 @@ def test_loss_covers_the_summary_and_nothing_else(lab):
 
 def test_a_split_batch_gives_the_same_training(lab):
     got = []
-    for lab.micro in (4, 1):
+    for lab.micro, less_memory in ((4, False), (1, False), (1, True)):
+        if less_memory:
+            lab.save_memory()
         lab.fresh(1)
         lab.fit(list(range(10)), lab.data["human"], 1, "t")
         got.append(lab.parts[3].B.clone())
-    assert torch.allclose(*got, atol=2e-2) and got[0].abs().max() > .02
+    assert torch.allclose(got[0], got[1], atol=2e-2) and torch.allclose(got[1], got[2], atol=2e-2) and got[0].abs().max() > .02
+
+
+def test_full_memory_makes_the_parts_smaller_and_then_saves_memory(lab, monkeypatch):
+    right, said = lab.nll, []
+
+    def nll(src, tgt):
+        if len(src) > 1 or not lab.saving:
+            raise torch.cuda.OutOfMemoryError
+        return right(src, tgt)
+    monkeypatch.setattr(lab, "nll", nll)
+    lab.fresh(1)
+    lab.fit(list(range(4)), lab.data["human"], 1, "t", say=said.append)
+    assert lab.micro == 1 and lab.saving and len(said) == 3 and lab.parts[0].B.abs().max() > 0
+
+
+def test_results_of_another_model_are_not_mixed_in(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "WORK", tmp_path)
+    L.out("scores", "qwen_G0_s1_G0.json").write_text('{"family": "qwen", "model": "Qwen/Qwen3-8B-Base", "pool": 10000}')
+    with pytest.raises(SystemExit, match="another model"):
+        L.run(["qwen"], ["mix"], [1], None)
 
 
 def test_arms_see_the_same_data(lab, monkeypatch):
