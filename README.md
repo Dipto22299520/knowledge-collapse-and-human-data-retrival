@@ -148,15 +148,16 @@ python src/side_effects.py
 python src/bertscores.py
 ```
 
-LLM judges, through OpenRouter. Put the key into `openrouter_key.txt` (ignored by git, never commit it):
+LLM judges, through OpenRouter. Put `OPENROUTER_API_KEY=...` into the file `.env` (ignored by git, never commit it):
 
 ```bash
+pip install numpy pandas pyyaml requests tqdm
 python src/llm_judge.py cost      # sends nothing
 python src/llm_judge.py check     # texts with known answers
 python src/llm_judge.py run && python src/llm_judge.py report
 ```
 
-Not in git, because they hold article text or are large: `data/clean.parquet`, `outputs/`, `xlsum_en/data/`, `xlsum_en/summaries/`, `human_eval/key.csv`. The judges, `bertscores.py` and `side_effects.py` need them.
+Not in git, because they hold article text or are large: `data/clean.parquet`, `outputs/`, `xlsum_en/data/`, `xlsum_en/summaries/`, `human_eval/key.csv`. `bertscores.py` and `side_effects.py` need them. The judges need them too, or the one file that `python src/llm_judge.py pack` writes (`llm_judge/tasks.jsonl`, also not in git).
 
 ## Ruler experiment
 

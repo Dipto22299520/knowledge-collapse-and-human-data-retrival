@@ -16,9 +16,9 @@ Written 1 January 2027. All other scores were known. No LLM had rated any output
 ## Judges
 
 1. `google/gemini-3.5-flash-lite`
-2. `anthropic/claude-haiku-5.5`
+2. `openai/gpt-5.4-nano`
 
-Two companies, so that one model's taste does not decide. Neither made any text in this study. Reserve, if one fails the check below: `openai/gpt-5.4-nano`.
+Two companies, so that one model's taste does not decide. Neither made any text in this study. Reserve, if one fails the check below: `anthropic/claude-haiku-5.5`.
 
 ## What a judge answers, for every text
 
@@ -70,4 +70,4 @@ All results are reported, whichever way they go. No second draw of articles, and
 
 ## Changes
 
-None so far.
+- 1 January 2027, before any rating: GPT-5.4 nano and Claude Haiku 5.5 swapped places. Claude helped to write the code of this project, so it is the reserve and not one of the two judges.

@@ -97,6 +97,21 @@ def test_stops_at_the_limit_and_on_a_bad_key(sandbox):
         J.rate("haiku", "none", small(50), "test", 8, workers=1)
 
 
+def test_the_packed_file_replaces_the_data(sandbox, monkeypatch, tmp_path):
+    (tmp_path / "llm_judge").mkdir()
+    monkeypatch.setattr(J, "BUILD", {"check": lambda: [{**t, "set": "check"} for t in small(2)], "test": lambda: [{**t, "set": "test"} for t in small(3)]})
+    before = J.tasks("test")
+    J.pack()
+    monkeypatch.setattr(J, "BUILD", {})
+    assert J.tasks("test") == before and len(J.tasks("check")) == 2 and J.with_readers({"gemini": "low"}) == {}
+
+
+def test_key_is_read_from_the_env_file(sandbox):
+    assert J.read_key() == "fake"
+    J.B.p(".env").write_text('OPEN_ROUTER_API_KEY="sk-or-v1-abc123"\n', encoding="utf-8")
+    assert J.read_key() == "sk-or-v1-abc123"
+
+
 def test_the_planned_tests_match_the_plan():
     plan = (ROOT / "llm_judge" / "plan.md").read_text(encoding="utf-8")
     assert all(f"**{t[0][:2]}**" in plan for t in J.TESTS) and len(J.TESTS) == 6

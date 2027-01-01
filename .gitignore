@@ -36,4 +36,6 @@ results/judge/seed*.csv
 # the API key for the LLM judges must never be committed
 openrouter_key.txt
 .env
-llm_judge/raw/
+# article texts, and ratings that would show our readers which system wrote what
+llm_judge/tasks.jsonl
+llm_judge/raw/readers_*

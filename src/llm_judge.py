@@ -2,10 +2,13 @@
 
   python src/llm_judge.py cost               counts calls and estimates the price; sends nothing
   python src/llm_judge.py check              texts with known answers, validation articles only
-  python src/llm_judge.py run                the 1,000 test articles per language, and the 80 articles of our readers
+  python src/llm_judge.py run                the 1,000 test articles per language
+  python src/llm_judge.py readers            the 80 articles of our readers (only on the computer with human_eval/key.csv)
   python src/llm_judge.py report             planned tests and agreement -> llm_judge/results.json
 
-The key is read from openrouter_key.txt in the project folder (never committed) or from OPENROUTER_API_KEY.
+The key is read from .env in the project folder (never committed) or from the variable OPENROUTER_API_KEY.
+To run on another computer: "pack" writes llm_judge/tasks.jsonl (article texts, never commit it). Copy it to the same folder there.
+It then needs no other data, and only: pip install numpy pandas pyyaml requests tqdm
 Every answer is saved at once: a stopped run goes on where it was. Spending stops at --limit dollars, all runs together.
 """
 from __future__ import annotations
@@ -33,7 +36,7 @@ JUDGES = {  # dollars per million tokens in and out, 1 January 2027; efforts: re
     "gemini": {"model": "google/gemini-3.5-flash-lite", "price": (.30, 2.50), "efforts": ["minimal", "low", "medium"], "extra": {"temperature": 0}},
     "haiku": {"model": "anthropic/claude-haiku-5.5", "price": (.10, .50), "efforts": ["none", "low", "medium"], "extra": {}},
     "nano": {"model": "openai/gpt-5.4-nano", "price": (.20, 1.25), "efforts": ["none", "low", "medium"], "extra": {}}}
-MAIN = ("gemini", "haiku")
+MAIN, RESERVE = ("gemini", "nano"), "haiku"
 SYSTEMS = {"bangla": [("G0", 0), ("mix", 5), ("last", 5)], "english": [("G0", 0), ("main", 5), ("mix", 5), ("last", 5), ("full", 5)]}
 N, N_CHECK, SEED = 1000, 120, 20270101
 NEEDED = {"first": .90, "number": .80, "other": .90}
@@ -140,6 +143,23 @@ def check_tasks():
     return out
 
 
+BUILD = {"check": check_tasks, "test": test_tasks}
+
+
+def tasks(set_):
+    """From the packed file if there is one, else from the article and summary files."""
+    f = B.p("llm_judge", "tasks.jsonl")
+    return [t for t in saved(f) if t["set"] == set_] if f.exists() else BUILD[set_]()
+
+
+def pack():
+    f = B.p("llm_judge", "tasks.jsonl")
+    f.unlink(missing_ok=True)
+    lines = [json.dumps(t, ensure_ascii=False) for make in BUILD.values() for t in make()]
+    f.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{len(lines)} articles, {f.stat().st_size / 1e6:.1f} MB: {f}")
+
+
 # ---------------------------------------------------------------- asking
 
 def messages(t):
@@ -158,10 +178,13 @@ def parse(text, n):
 
 
 def read_key():
-    f = B.p("openrouter_key.txt")
-    key = f.read_text(encoding="utf-8-sig").strip() if f.exists() else os.environ.get("OPENROUTER_API_KEY", "").strip()
+    for f in (B.p(".env"), B.p("openrouter_key.txt")):
+        m = re.search(r"sk-or-[\w-]+", f.read_text(encoding="utf-8-sig")) if f.exists() else None
+        if m:
+            return m.group()
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not key:
-        raise SystemExit("No key. Put the OpenRouter key, and nothing else, into openrouter_key.txt in the project folder.")
+        raise SystemExit("No key. Put OPENROUTER_API_KEY=... into the file .env in the project folder.")
     return key
 
 
@@ -267,11 +290,11 @@ def chosen():
 
 def check(limit):
     res = {"chosen": {}, "tried": []}
-    for judge in [*MAIN, "nano"]:
+    for judge in [*MAIN, RESERVE]:
         if len(res["chosen"]) == 2:
             break
         for effort in JUDGES[judge]["efforts"]:
-            rate(judge, effort, check_tasks(), "check", limit)
+            rate(judge, effort, tasks("check"), "check", limit)
             d = table(judge, effort, "check")
             right, ok = passes(d)
             own = {lang: {m: float(g[g.system == "human"][m].mean()) for m in ("true", "quality")} for lang, g in d.groupby("lang")}
@@ -328,8 +351,9 @@ def report():
 
 def with_readers(pick):
     """Kappa of each judge with each reader, averaged over the readers. Empty until both sheets are filled in."""
-    key = pd.read_csv(B.p("human_eval", "key.csv"))
-    out = {}
+    if not B.p("human_eval", "key.csv").exists():
+        return {}
+    key, out = pd.read_csv(B.p("human_eval", "key.csv")), {}
     for j, e in pick.items():
         if not raw(j, e, "readers").exists():
             continue
@@ -351,27 +375,27 @@ def with_readers(pick):
 
 def cost():
     """Three characters per Bangla token and four per English token; 75 tokens of answer per text."""
-    sets = {"check": check_tasks(), "test": test_tasks(), "readers": reader_tasks()}
-    for name, tasks in sets.items():
+    sets = {"check": tasks("check"), "test": tasks("test"), **({"readers": reader_tasks()} if B.p("human_eval", "key.csv").exists() else {})}
+    for name, some in sets.items():
         size = lambda t: sum(len(m["content"]) for m in messages(t)[1:]) / (3 if t["lang"] == "bangla" else 4) + len(RULES) / 4 + 150
-        a, b = sum(map(size, tasks)), sum(75 * len(t["shown"]) for t in tasks)
-        print(f"{name:8s} {len(tasks):5d} calls  {a / 1e6:.2f}M tokens in  {b / 1e6:.2f}M out  " + "  ".join(f"{j} ${(a * JUDGES[j]['price'][0] + b * JUDGES[j]['price'][1]) / 1e6:.2f}" for j in JUDGES))
+        a, b = sum(map(size, some)), sum(75 * len(t["shown"]) for t in some)
+        print(f"{name:8s} {len(some):5d} calls  {a / 1e6:.2f}M tokens in  {b / 1e6:.2f}M out  " + "  ".join(f"{j} ${(a * JUDGES[j]['price'][0] + b * JUDGES[j]['price'][1]) / 1e6:.2f}" for j in JUDGES))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["cost", "check", "run", "report"])
+    ap.add_argument("cmd", choices=["pack", "cost", "check", "run", "readers", "report"])
     ap.add_argument("--limit", type=float, default=8.0, help="stop when this many dollars are spent, all runs together")
     a = ap.parse_args()
-    if a.cmd == "cost":
-        cost()
+    if a.cmd in ("cost", "pack"):
+        {"cost": cost, "pack": pack}[a.cmd]()
     elif a.cmd == "check":
         check(a.limit)
-    elif a.cmd == "run":
-        tasks, more = test_tasks(), reader_tasks()
-        for judge, effort in chosen().items():
-            rate(judge, effort, tasks, "test", a.limit)
-            rate(judge, effort, more, "readers", a.limit)
+    elif a.cmd in ("run", "readers"):
+        name, pick = {"run": "test"}.get(a.cmd, a.cmd), chosen()
+        todo = tasks("test") if name == "test" else reader_tasks()
+        for judge, effort in pick.items():
+            rate(judge, effort, todo, name, a.limit)
         print(f"ALL DONE, ${total_spent():.2f} spent")
     else:
         report()
