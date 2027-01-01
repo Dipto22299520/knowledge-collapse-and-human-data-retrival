@@ -149,7 +149,11 @@ BUILD = {"check": check_tasks, "test": test_tasks}
 def tasks(set_):
     """From the packed file if there is one, else from the article and summary files."""
     f = B.p("llm_judge", "tasks.jsonl")
-    return [t for t in saved(f) if t["set"] == set_] if f.exists() else BUILD[set_]()
+    if f.exists():
+        return [t for t in saved(f) if t["set"] == set_]
+    if not B.p("data", "clean.parquet").exists() and BUILD[set_] in (check_tasks, test_tasks):
+        raise SystemExit("The article texts are not here. Copy tasks.jsonl into the folder llm_judge.")
+    return BUILD[set_]()
 
 
 def pack():
