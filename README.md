@@ -157,7 +157,7 @@ python src/llm_judge.py check     # texts with known answers
 python src/llm_judge.py run && python src/llm_judge.py report
 ```
 
-One round of the same loop with three LLMs, Llama 3.1 8B, Gemma 4 E4B and Qwen 3.8 27B (three trainings each; rules: [llm/plan.md](llm/plan.md); one GPU with 96 GB, 100 GB of disk):
+One round of the same loop with three LLMs, Llama 3.1 8B, Gemma 4 E4B and Qwen 3.5 9B (three trainings each; rules: [llm/plan.md](llm/plan.md); one GPU with 96 GB, 100 GB of disk):
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cu128 && pip install -r llm/requirements.txt

@@ -1,8 +1,8 @@
 # Three LLMs: rules fixed before any of them was trained
 
-Written 1 January 2027. All results of the small models were known, and so were the ratings of the two LLM judges ([../llm_judge/plan.md](../llm_judge/plan.md)).
+Written 1 January 2027. All results of the small models were known, and so were the ratings of the two LLM judges ([../llm_judge/plan.md](../llm_judge/plan.md)). One change was made after the first training had finished: see [Changes](#changes).
 
-**Question:** BanglaT5-small (60M) and BART-base (139M) are small. Does the same happen with models of 8 to 27 billion parameters, from three families? We look at **one round** of the loop, not at five.
+**Question:** BanglaT5-small (60M) and BART-base (139M) are small. Does the same happen with models of 8 to 10 billion parameters, from three families? We look at **one round** of the loop, not at five.
 
 ## Setup
 
@@ -10,9 +10,9 @@ Written 1 January 2027. All results of the small models were known, and so were 
 |---|---|---|
 | Llama | `meta-llama/Llama-3.1-8B` | 8.0B |
 | Gemma | `google/gemma-4-E4B` | 7.9B |
-| Qwen | `Qwen/Qwen3.8-27B` | 27.8B |
+| Qwen | `Qwen/Qwen3.5-9B-Base` | 9.7B |
 
-Llama and Gemma are base models. Qwen 3.8 is not published as a base model, so we take the published one, which was also trained to follow instructions. All three get the same plain prompt, without a chat template.
+All three are base models. All three get the same plain prompt, without a chat template.
 
 - **Data:** the English study (XL-Sum): its 5,000 test articles, and the same 5,000 articles from each of its two pools of 20,000. Less data, so that three families fit into the time. The model reads the same text as BART: the first 512 BART tokens.
 - **Three trainings per family, each from the original model:** G0 learns from 5,000 human summaries (pool A) and writes summaries for pool B. `mix` and `last` learn from those.
@@ -22,9 +22,9 @@ Llama and Gemma are base models. Qwen 3.8 is not published as a base model, so w
 - **Writing:** greedy, at most 64 tokens.
 - **Seed:** 1.
 
-**Order:** Llama, Gemma, Qwen (the slowest last). In each family: G0, `mix`, `last`. If time is left: seed 2.
+**Order:** Llama, Gemma, Qwen (the largest last). In each family: G0, `mix`, `last`. If time is left: seed 2.
 
-**Hard stop: 3 January 2027, 22:00 in Dhaka.** A family that is not finished by then is reported as not finished.
+**Hard stop: 2 January 2027, 09:00 in Dhaka** (at first 3 January, 22:00; see [Changes](#changes)). A family that is not finished by then is reported as not finished.
 
 ## Health check
 
@@ -53,7 +53,7 @@ Descriptive only: ROUGE-2, diversity, length, loss on human summaries, steps unt
 - **One round.** This shows whether the first step goes the same way in large models. It cannot show that things get worse round after round; only the small models show that.
 - **One seed per family.** The intervals cover the choice of test articles, not the luck of a training run. Three families cannot stand for all LLMs.
 - Size is not the only change against BART: architecture, LoRA, early stopping, a quarter of the pool and greedy search instead of beam search differ too. A difference cannot be blamed on size alone.
-- Qwen is larger than the other two and was trained to follow instructions. If it behaves differently, we cannot say which of its differences is the reason.
+- Qwen is somewhat larger than the other two (9.7B against 8B), and three of four of its layers use linear attention. If it behaves differently, we cannot say which of its differences is the reason.
 - These models may have seen the BBC articles and their summaries before.
 
 ## Changes
@@ -64,3 +64,10 @@ Descriptive only: ROUGE-2, diversity, length, loss on human summaries, steps unt
 - Because Qwen is now more than three times as large: 5,000 articles per pool instead of 10,000, and Qwen comes last instead of first. The loss on human summaries is computed for 1,000 test articles.
 - Three trainings per family instead of eleven: one round instead of five, to save GPU time. Early stopping with at most three epochs instead of one fixed epoch.
 - The planned tests follow from that. "Copying grows from round 1 to round 5" became "copying grows from G0 to round 1". The ROUGE-2 test was dropped, because one round is too early for it in BART. The other two tests are the same, after round 1 instead of round 5.
+
+**2 January 2027, about 03:30. Llama's G0 was trained and its scores were known, Llama's `mix` was being trained. No Gemma or Qwen model had been trained:**
+
+- The computer has to be handed over on 2 January at 09:00. That is the new hard stop (before: 3 January, 22:00).
+- Qwen 3.5 9B Base instead of Qwen 3.8 27B. After Llama and Gemma, the 27B model would need about five to seven more hours and could not finish by then. The 9B model is about as large as the other two, and it is a base model like them.
+- If the speed test, run before Gemma is trained, says that the three trainings of the 9B model do not fit before 08:30, Qwen 3.5 2B Base (2.3B) is taken instead. Either way the model is chosen before any Qwen model is trained.
+- Nothing else changes: data, settings, arms, order and planned tests stay as they are. The 5,000 articles per pool, chosen when Qwen was 27B, stay too.
