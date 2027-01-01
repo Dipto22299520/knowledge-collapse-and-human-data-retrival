@@ -1,0 +1,345 @@
+{
+  "judges": {
+    "gemini": "minimal",
+    "nano": "none"
+  },
+  "means": {
+    "gemini": {
+      "bangla G0": {
+        "true": 0.824,
+        "main": 0.719,
+        "quality": 4.126
+      },
+      "bangla human": {
+        "true": 0.883,
+        "main": 0.79,
+        "quality": 4.355
+      },
+      "bangla last": {
+        "true": 0.793,
+        "main": 0.655,
+        "quality": 3.946
+      },
+      "bangla mix": {
+        "true": 0.899,
+        "main": 0.764,
+        "quality": 4.308
+      },
+      "english G0": {
+        "true": 0.291,
+        "main": 0.42,
+        "quality": 2.713
+      },
+      "english full": {
+        "true": 0.2,
+        "main": 0.317,
+        "quality": 2.276
+      },
+      "english human": {
+        "true": 0.449,
+        "main": 0.746,
+        "quality": 3.501
+      },
+      "english last": {
+        "true": 0.174,
+        "main": 0.284,
+        "quality": 2.151
+      },
+      "english main": {
+        "true": 0.322,
+        "main": 0.328,
+        "quality": 2.612
+      },
+      "english mix": {
+        "true": 0.415,
+        "main": 0.356,
+        "quality": 2.793
+      }
+    },
+    "nano": {
+      "bangla G0": {
+        "true": 0.65,
+        "main": 0.729,
+        "quality": 3.847
+      },
+      "bangla human": {
+        "true": 0.427,
+        "main": 0.636,
+        "quality": 3.335
+      },
+      "bangla last": {
+        "true": 0.589,
+        "main": 0.686,
+        "quality": 3.7
+      },
+      "bangla mix": {
+        "true": 0.759,
+        "main": 0.784,
+        "quality": 4.161
+      },
+      "english G0": {
+        "true": 0.243,
+        "main": 0.224,
+        "quality": 2.344
+      },
+      "english full": {
+        "true": 0.166,
+        "main": 0.155,
+        "quality": 2.003
+      },
+      "english human": {
+        "true": 0.133,
+        "main": 0.288,
+        "quality": 2.211
+      },
+      "english last": {
+        "true": 0.158,
+        "main": 0.16,
+        "quality": 1.963
+      },
+      "english main": {
+        "true": 0.344,
+        "main": 0.214,
+        "quality": 2.543
+      },
+      "english mix": {
+        "true": 0.43,
+        "main": 0.226,
+        "quality": 2.735
+      }
+    }
+  },
+  "tests": {
+    "L1 the loop lowers quality (Bangla)": {
+      "verdict": "does not hold",
+      "compare": "mix - G0: quality",
+      "gemini": [
+        0.182,
+        0.101975,
+        0.273025
+      ],
+      "nano": [
+        0.314,
+        0.22895000000000001,
+        0.404025
+      ]
+    },
+    "L2 human last better than mixed in (Bangla)": {
+      "verdict": "does not hold",
+      "compare": "last - mix: quality",
+      "gemini": [
+        -0.362,
+        -0.456,
+        -0.275
+      ],
+      "nano": [
+        -0.461,
+        -0.5520250000000001,
+        -0.373975
+      ]
+    },
+    "L3 the loop lowers quality (English)": {
+      "verdict": "does not hold",
+      "compare": "mix - G0: quality",
+      "gemini": [
+        0.08,
+        -0.038024999999999996,
+        0.19402499999999998
+      ],
+      "nano": [
+        0.391,
+        0.27897500000000003,
+        0.504025
+      ]
+    },
+    "L4 checked human last better than mixed in (English)": {
+      "verdict": "does not hold",
+      "compare": "full - mix: quality",
+      "gemini": [
+        -0.517,
+        -0.625,
+        -0.414
+      ],
+      "nano": [
+        -0.732,
+        -0.841075,
+        -0.6289750000000001
+      ]
+    },
+    "L5 human last teaches the model to invent (English)": {
+      "verdict": "holds",
+      "compare": "last - G0: true",
+      "gemini": [
+        -0.117,
+        -0.15,
+        -0.082
+      ],
+      "nano": [
+        -0.085,
+        -0.116,
+        -0.05397500000000002
+      ]
+    },
+    "L6 the check helps against that (English)": {
+      "verdict": "does not hold",
+      "compare": "full - last: true",
+      "gemini": [
+        0.026,
+        -0.004024999999999999,
+        0.053024999999999975
+      ],
+      "nano": [
+        0.008,
+        -0.021,
+        0.03402499999999998
+      ]
+    }
+  },
+  "also": {
+    "bangla last - mix: true": {
+      "gemini": [
+        -0.106,
+        -0.134025,
+        -0.07597500000000001
+      ],
+      "nano": [
+        -0.17,
+        -0.205,
+        -0.13497500000000004
+      ]
+    },
+    "bangla mix - G0: true": {
+      "gemini": [
+        0.075,
+        0.047,
+        0.105
+      ],
+      "nano": [
+        0.109,
+        0.073975,
+        0.14302499999999996
+      ]
+    },
+    "english full - mix: true": {
+      "gemini": [
+        -0.215,
+        -0.251,
+        -0.18
+      ],
+      "nano": [
+        -0.264,
+        -0.303025,
+        -0.231
+      ]
+    },
+    "english full - last: quality": {
+      "gemini": [
+        0.125,
+        0.033,
+        0.214
+      ],
+      "nano": [
+        0.04,
+        -0.047049999999999995,
+        0.11902499999999998
+      ]
+    },
+    "english last - mix: quality": {
+      "gemini": [
+        -0.642,
+        -0.743025,
+        -0.543
+      ],
+      "nano": [
+        -0.772,
+        -0.88105,
+        -0.6619750000000001
+      ]
+    },
+    "english main - G0: quality": {
+      "gemini": [
+        -0.101,
+        -0.212025,
+        0.010049999999999955
+      ],
+      "nano": [
+        0.199,
+        0.087,
+        0.305025
+      ]
+    },
+    "bangla last - mix: main": {
+      "gemini": [
+        -0.109,
+        -0.142,
+        -0.078
+      ],
+      "nano": [
+        -0.098,
+        -0.126,
+        -0.07
+      ]
+    },
+    "english full - mix: main": {
+      "gemini": [
+        -0.039,
+        -0.076,
+        -0.003975000000000023
+      ],
+      "nano": [
+        -0.071,
+        -0.098,
+        -0.042
+      ]
+    },
+    "english mix - G0: main": {
+      "gemini": [
+        -0.064,
+        -0.101,
+        -0.028
+      ],
+      "nano": [
+        0.002,
+        -0.029,
+        0.037
+      ]
+    }
+  },
+  "agreement": {
+    "between the judges, bangla": {
+      "true": {
+        "kappa": 0.2580426643256041,
+        "same": 0.6711222500696185,
+        "n": 3591
+      },
+      "main": {
+        "kappa": 0.4207513982489772,
+        "same": 0.7613478139793929,
+        "n": 3591
+      },
+      "quality": {
+        "kappa": 0.38548966816508035,
+        "same": 0.3890281258702311,
+        "n": 3591
+      }
+    },
+    "between the judges, english": {
+      "true": {
+        "kappa": 0.41335884302877346,
+        "same": 0.7668099742046431,
+        "n": 5815
+      },
+      "main": {
+        "kappa": 0.3217749701403775,
+        "same": 0.697506448839209,
+        "n": 5815
+      },
+      "quality": {
+        "kappa": 0.5031758234789445,
+        "same": 0.4022355975924334,
+        "n": 5815
+      }
+    }
+  },
+  "dollars": 2.69528745
+}
