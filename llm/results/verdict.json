@@ -1,0 +1,49 @@
+{
+  "round used": {
+    "llama": 1,
+    "gemma": 0,
+    "qwen": 0
+  },
+  "tests": {
+    "M1 one round is enough to copy more, although human data is mixed in": {
+      "llama": {
+        "diff": [
+          0.014373404760421593,
+          0.011078673927886104,
+          0.01776240932971033
+        ],
+        "passes": true
+      },
+      "holds for the LLMs we tried": false
+    },
+    "M2 human data last copies less than mixed in": {
+      "llama": {
+        "diff": [
+          -0.02456607238839833,
+          -0.028201427778540424,
+          -0.021046176353161458
+        ],
+        "passes": true
+      },
+      "holds for the LLMs we tried": false
+    },
+    "M3 human data last invents more numbers": {
+      "llama": {
+        "diff": [
+          -0.0274,
+          -0.036805,
+          -0.0188
+        ],
+        "passes": false
+      },
+      "holds for the LLMs we tried": false
+    }
+  },
+  "ROUGE-2, human last minus mixed in (described only)": {
+    "llama": [
+      0.0036209652153287074,
+      0.0005153075523624364,
+      0.006489579750036684
+    ]
+  }
+}
