@@ -1,4 +1,4 @@
-"""One round of the loop with three LLMs (LoRA): Llama 3.1 8B, Gemma 4 E4B, Qwen 3.5 9B. Rules: llm/plan.md
+"""One round of the loop with three LLMs (LoRA): Llama 3.1 8B, Gemma 4 E4B, Qwen 3.5 2B. Rules: llm/plan.md
 
   python src/llm_loop.py setup                 checks GPU, disk and model access; downloads models and articles
   python src/llm_loop.py speed                 times each model (about 15 minutes) and estimates the whole run
@@ -31,10 +31,10 @@ import english as E
 
 FAMILIES = {"llama": ("meta-llama/Llama-3.1-8B", "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b"),
             "gemma": ("google/gemma-4-E4B", "11b8250ef59eb3ebc5dae7b21144d7b84f2c06dd"),
-            "qwen": ("Qwen/Qwen3.5-9B-Base", "68c46c4b3498877f3ef123c856ecfde50c39f404")}  # the slowest comes last
+            "qwen": ("Qwen/Qwen3.5-2B-Base", "b1485b2fa6dfa1287294f269f5fb618e03d52d7c")}
 TINY = {"llama": ("HuggingFaceTB/SmolLM2-360M", "f8027fd0eaeea54caa13c31d31b9fdc459c38b49"),  # built like Llama
         "gemma": ("google/gemma-4-E2B", "433813a669639fd7eaa83155828e9000ed357d53"),
-        "qwen": ("Qwen/Qwen3.5-0.8B-Base", "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68")}  # built like Qwen 3.5 9B
+        "qwen": ("Qwen/Qwen3.5-0.8B-Base", "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68")}  # built like Qwen 3.5 2B
 C = dict(pool=5000, test=5000, loss=1000, rounds=1, batch=16, epochs=3, checks=2, patience=2, hold=.1, lr=2e-4, warmup=.05, clip=1.0, rank=16, alpha=32, new=64, gen=256)
 SMOKE = dict(pool=64, test=32, loss=16, batch=8, gen=16)
 LAYERS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",

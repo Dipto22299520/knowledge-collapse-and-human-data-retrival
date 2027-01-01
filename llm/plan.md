@@ -2,7 +2,7 @@
 
 Written 1 January 2027. All results of the small models were known, and so were the ratings of the two LLM judges ([../llm_judge/plan.md](../llm_judge/plan.md)). One change was made after the first training had finished: see [Changes](#changes).
 
-**Question:** BanglaT5-small (60M) and BART-base (139M) are small. Does the same happen with models of 8 to 10 billion parameters, from three families? We look at **one round** of the loop, not at five.
+**Question:** BanglaT5-small (60M) and BART-base (139M) are small. Does the same happen with models of 2 to 8 billion parameters, from three families? We look at **one round** of the loop, not at five.
 
 ## Setup
 
@@ -10,7 +10,7 @@ Written 1 January 2027. All results of the small models were known, and so were 
 |---|---|---|
 | Llama | `meta-llama/Llama-3.1-8B` | 8.0B |
 | Gemma | `google/gemma-4-E4B` | 7.9B |
-| Qwen | `Qwen/Qwen3.5-9B-Base` | 9.7B |
+| Qwen | `Qwen/Qwen3.5-2B-Base` | 2.3B |
 
 All three are base models. All three get the same plain prompt, without a chat template.
 
@@ -22,7 +22,7 @@ All three are base models. All three get the same plain prompt, without a chat t
 - **Writing:** greedy, at most 64 tokens.
 - **Seed:** 1.
 
-**Order:** Llama, Gemma, Qwen (the largest last). In each family: G0, `mix`, `last`. If time is left: seed 2.
+**Order:** Llama, Gemma, Qwen. In each family: G0, `mix`, `last`. If time is left: seed 2.
 
 **Hard stop: 2 January 2027, 09:00 in Dhaka** (at first 3 January, 22:00; see [Changes](#changes)). A family that is not finished by then is reported as not finished.
 
@@ -53,7 +53,7 @@ Descriptive only: ROUGE-2, diversity, length, loss on human summaries, steps unt
 - **One round.** This shows whether the first step goes the same way in large models. It cannot show that things get worse round after round; only the small models show that.
 - **One seed per family.** The intervals cover the choice of test articles, not the luck of a training run. Three families cannot stand for all LLMs.
 - Size is not the only change against BART: architecture, LoRA, early stopping, a quarter of the pool and greedy search instead of beam search differ too. A difference cannot be blamed on size alone.
-- Qwen is somewhat larger than the other two (9.7B against 8B), and three of four of its layers use linear attention. If it behaves differently, we cannot say which of its differences is the reason.
+- Qwen is smaller than the other two (2.3B against 8B), and three of four of its layers use linear attention. If it behaves differently, we cannot say which of its differences is the reason.
 - These models may have seen the BBC articles and their summaries before.
 
 ## Changes
@@ -71,3 +71,4 @@ Descriptive only: ROUGE-2, diversity, length, loss on human summaries, steps unt
 - Qwen 3.5 9B Base instead of Qwen 3.8 27B. After Llama and Gemma, the 27B model would need about five to seven more hours and could not finish by then. The 9B model is about as large as the other two, and it is a base model like them.
 - If the speed test, run before Gemma is trained, says that the three trainings of the 9B model do not fit before 08:30, Qwen 3.5 2B Base (2.3B) is taken instead. Either way the model is chosen before any Qwen model is trained.
 - Nothing else changes: data, settings, arms, order and planned tests stay as they are. The 5,000 articles per pool, chosen when Qwen was 27B, stay too.
+- **04:05, after Llama's three trainings and before Gemma's first:** the speed test gave 3.4 to 5.9 hours for the three trainings of the 9B model (2.4 articles per second in training; its batches had to be split, because the GPU memory was full). After Gemma that does not fit before 08:30. So Qwen is Qwen 3.5 2B Base, as stated above. The speed test trains for 23 steps and saves nothing; no Qwen model had been trained.
