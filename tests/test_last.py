@@ -5,8 +5,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import numpy as np
+import pytest
 
-from common import load_split
+from common import load_split, p
 from last import SPLIT, draw_new_articles, reading
 from length import cut_share, pool_file, prf, outputs_file, three_conditions
 
@@ -37,7 +38,11 @@ def test_longer_copy_loses_precision_not_recall():
     assert a[3:6] == [1, 1, 1] and b[4] == 1 and b[3] < 1
 
 
-def test_cut_and_files():
+def test_cut_share():
     assert cut_share(["ঢাকা"]) == 0 and cut_share(["ঢাকায় বাসের ধাক্কায় দুজন আহত " * 6]) == 1
+
+
+@pytest.mark.skipif(not p("outputs").exists(), reason="outputs/ is not in git")
+def test_files_are_complete():
     assert all(outputs_file(a, s, k).exists() for a in ("mix", "ruler") for s in (1, 2, 3) for k in range(6))
     assert all(pool_file(a, s, k).exists() for a in ("mix", "ruler") for s in (1, 2, 3) for k in range(5))
