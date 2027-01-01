@@ -157,6 +157,14 @@ python src/llm_judge.py check     # texts with known answers
 python src/llm_judge.py run && python src/llm_judge.py report
 ```
 
+Three LLMs of about 8B parameters in the same loop (rules: [llm/plan.md](llm/plan.md); one GPU with about 48 GB or more, 60 GB of disk):
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cu128 && pip install -r llm/requirements.txt
+python src/llm_loop.py setup && python src/llm_loop.py speed
+python src/llm_loop.py run
+```
+
 Not in git, because they hold article text or are large: `data/clean.parquet`, `outputs/`, `xlsum_en/data/`, `xlsum_en/summaries/`, `human_eval/key.csv`. `bertscores.py` and `side_effects.py` need them. The judges need them too, or the one file that `python src/llm_judge.py pack` writes (`llm_judge/tasks.jsonl`, also not in git).
 
 ## Ruler experiment

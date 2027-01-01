@@ -39,3 +39,7 @@ openrouter_key.txt
 # article texts, and ratings that would show our readers which system wrote what
 llm_judge/tasks.jsonl
 llm_judge/raw/readers_*
+
+# LLM runs: what the next round trains on stays on the computer that made it
+llm/smoke/
+llm/summaries/*_pool.jsonl
